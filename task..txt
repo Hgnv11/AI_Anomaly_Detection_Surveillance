@@ -1,0 +1,948 @@
+
+
+# STAGE 0 — PROJECT FOUNDATION
+
+# Goal
+
+Setup project chuẩn production.
+
+---
+
+## TASK 0.1 — Create monorepo
+
+```text id="rjph9x"
+project/
+│
+├── frontend/
+├── backend/
+├── ai/
+├── docker/
+├── datasets/
+├── docs/
+└── scripts/
+```
+
+---
+
+## TASK 0.2 — Setup GitHub repository
+
+* init git
+* add README
+* setup .gitignore
+
+---
+
+## TASK 0.3 — Setup environments
+
+## Backend
+
+* Python 3.11
+* virtualenv
+
+## Frontend
+
+* Node.js
+* pnpm/npm
+
+---
+
+## TASK 0.4 — Setup Docker
+
+Create:
+
+* frontend Dockerfile
+* backend Dockerfile
+
+---
+
+## TASK 0.5 — Setup requirements
+
+## AI
+
+Install:
+
+* OpenCV
+* ultralytics
+* torch
+* mediapipe
+* numpy
+
+---
+
+# STAGE 1 — BASIC CAMERA SYSTEM
+
+# Goal
+
+Đọc camera realtime.
+
+---
+
+## TASK 1.1 — Webcam capture
+
+```python id="dzjlwm"
+cv2.VideoCapture(0)
+```
+
+---
+
+## TASK 1.2 — RTSP support
+
+Support:
+
+```text id="m80qjlwm"
+rtsp://...
+```
+
+---
+
+## TASK 1.3 — Frame processing loop
+
+Create:
+
+```text id="oj3t12"
+camera_worker.py
+```
+
+---
+
+## TASK 1.4 — Frame resize optimization
+
+---
+
+## TASK 1.5 — FPS calculation
+
+---
+
+## TASK 1.6 — Camera reconnect logic
+
+Nếu mất kết nối:
+
+* reconnect auto
+
+---
+
+# STAGE 2 — FASTAPI BACKEND
+
+# Goal
+
+Backend architecture chuẩn.
+
+---
+
+## TASK 2.1 — Setup FastAPI
+
+* app/
+* routers/
+* services/
+
+---
+
+## TASK 2.2 — API structure
+
+```text id="m33g1h"
+/api/cameras
+/api/events
+/api/alerts
+```
+
+---
+
+## TASK 2.3 — WebSocket server
+
+Realtime event push.
+
+---
+
+## TASK 2.4 — Config system
+
+```text id="2k3cqt"
+.env
+```
+
+---
+
+## TASK 2.5 — Logging system
+
+---
+
+# STAGE 3 — DATABASE SYSTEM
+
+# Goal
+
+Lưu dữ liệu thật.
+
+---
+
+## TASK 3.1 — Setup PostgreSQL
+
+---
+
+## TASK 3.2 — Setup SQLAlchemy
+
+---
+
+## TASK 3.3 — Create tables
+
+### cameras
+
+```text id="n8ztk6"
+id
+name
+rtsp_url
+status
+```
+
+---
+
+### events
+
+```text id="3c8nwo"
+event_type
+confidence
+timestamp
+```
+
+---
+
+### alerts
+
+```text id="7h2d9q"
+severity
+status
+```
+
+---
+
+### known_faces
+
+```text id="f0s2z0"
+person_name
+embedding
+image_path
+```
+
+---
+
+## TASK 3.4 — DB migrations
+
+Alembic.
+
+---
+
+# STAGE 4 — FRONTEND DASHBOARD
+
+# Goal
+
+UI usable.
+
+---
+
+## TASK 4.1 — Setup React + Vite
+
+---
+
+## TASK 4.2 — Setup Tailwind
+
+---
+
+## TASK 4.3 — Create dashboard layout
+
+Sections:
+
+* sidebar
+* topbar
+* camera grid
+* alerts
+
+---
+
+## TASK 4.4 — Camera grid component
+
+---
+
+## TASK 4.5 — Realtime websocket integration
+
+---
+
+## TASK 4.6 — Alert panel UI
+
+---
+
+## TASK 4.7 — Statistics cards
+
+---
+
+# STAGE 5 — YOLO PERSON DETECTION
+
+# Goal
+
+Detect người realtime.
+
+---
+
+## TASK 5.1 — Setup YOLOv11
+
+---
+
+## TASK 5.2 — Person detection pipeline
+
+---
+
+## TASK 5.3 — Draw bounding boxes
+
+---
+
+## TASK 5.4 — Confidence threshold
+
+---
+
+## TASK 5.5 — Dangerous object detection
+
+Classes:
+
+* knife
+* bat
+* weapon
+
+---
+
+## TASK 5.6 — Multi-thread detection
+
+---
+
+# STAGE 6 — PERSON TRACKING
+
+# Goal
+
+Theo dõi từng người.
+
+---
+
+## TASK 6.1 — Setup ByteTrack
+
+---
+
+## TASK 6.2 — Assign tracking IDs
+
+Ví dụ:
+
+```text id="rxg4h0"
+Person #12
+```
+
+---
+
+## TASK 6.3 — Track history
+
+---
+
+## TASK 6.4 — Speed calculation
+
+---
+
+## TASK 6.5 — Trajectory visualization
+
+---
+
+# STAGE 7 — FACE DETECTION
+
+# Goal
+
+Detect mặt.
+
+---
+
+## TASK 7.1 — Setup face detector
+
+Khuyên:
+
+* RetinaFace
+
+---
+
+## TASK 7.2 — Face crop extraction
+
+---
+
+## TASK 7.3 — Multi-face support
+
+---
+
+## TASK 7.4 — Face quality filtering
+
+Tránh:
+
+* mờ
+* nghiêng quá
+
+---
+
+# STAGE 8 — FACE RECOGNITION
+
+# Goal
+
+Biết ai là ai.
+
+---
+
+## TASK 8.1 — Setup face embedding model
+
+Khuyên:
+
+* InsightFace
+
+---
+
+## TASK 8.2 — Generate embeddings
+
+---
+
+## TASK 8.3 — Store embeddings DB
+
+---
+
+## TASK 8.4 — Similarity matching
+
+---
+
+## TASK 8.5 — Known/Unknown classification
+
+---
+
+## TASK 8.6 — Face enrollment system
+
+Upload:
+
+* nhiều ảnh
+
+---
+
+## TASK 8.7 — Face management UI
+
+Features:
+
+* add person
+* delete
+* edit role
+
+---
+
+# STAGE 9 — IDENTITY RULE ENGINE
+
+# Goal
+
+Logic người quen/người lạ.
+
+---
+
+## TASK 9.1 — Stranger detection
+
+---
+
+## TASK 9.2 — Restricted zone logic
+
+Ví dụ:
+
+```text id="65j8ur"
+Unknown person in server room
+```
+
+---
+
+## TASK 9.3 — Time-based logic
+
+Ví dụ:
+
+```text id="1r8dcd"
+Known person at 3AM
+→ suspicious
+```
+
+---
+
+## TASK 9.4 — Blacklist support
+
+---
+
+## TASK 9.5 — Visitor logging
+
+---
+
+# STAGE 10 — POSE ESTIMATION
+
+# Goal
+
+Hiểu posture.
+
+---
+
+## TASK 10.1 — Setup MediaPipe
+
+---
+
+## TASK 10.2 — Extract skeleton keypoints
+
+---
+
+## TASK 10.3 — Draw skeleton overlay
+
+---
+
+## TASK 10.4 — Pose sequence storage
+
+---
+
+# STAGE 11 — ACTION RECOGNITION
+
+# Goal
+
+Hiểu hành động.
+
+---
+
+## TASK 11.1 — Collect datasets
+
+Classes:
+
+* fight
+* running
+* fall
+* walking
+
+---
+
+## TASK 11.2 — Dataset preprocessing
+
+---
+
+## TASK 11.3 — CNN feature extraction
+
+---
+
+## TASK 11.4 — LSTM temporal modeling
+
+---
+
+## TASK 11.5 — Train action model
+
+---
+
+## TASK 11.6 — Realtime inference
+
+---
+
+## TASK 11.7 — Action confidence scoring
+
+---
+
+# STAGE 12 — ANOMALY DETECTION ENGINE
+
+# Goal
+
+“Bộ não” hệ thống.
+
+---
+
+## TASK 12.1 — Define anomaly rules
+
+Ví dụ:
+
+```text id="y9r0sx"
+fight
+unknown intrusion
+running in restricted zone
+```
+
+---
+
+## TASK 12.2 — Create anomaly scoring system
+
+---
+
+## TASK 12.3 — Temporal smoothing
+
+---
+
+## TASK 12.4 — False positive reduction
+
+---
+
+## TASK 12.5 — Event grouping
+
+---
+
+# STAGE 13 — ALERT SYSTEM
+
+# Goal
+
+Cảnh báo realtime.
+
+---
+
+## TASK 13.1 — Alert levels
+
+* low
+* medium
+* critical
+
+---
+
+## TASK 13.2 — Alert popup UI
+
+---
+
+## TASK 13.3 — Sound alarm
+
+---
+
+## TASK 13.4 — WebSocket notifications
+
+---
+
+## TASK 13.5 — Telegram notifications
+
+Optional.
+
+---
+
+# STAGE 14 — VIDEO REPLAY SYSTEM
+
+# Goal
+
+Evidence replay.
+
+---
+
+## TASK 14.1 — Circular frame buffer
+
+---
+
+## TASK 14.2 — Auto event recording
+
+---
+
+## TASK 14.3 — Save replay clips
+
+---
+
+## TASK 14.4 — Replay player UI
+
+---
+
+## TASK 14.5 — Download evidence clips
+
+---
+
+# STAGE 15 — HEATMAP & ANALYTICS
+
+# Goal
+
+Visual analytics.
+
+---
+
+## TASK 15.1 — Position logging
+
+---
+
+## TASK 15.2 — Heatmap generation
+
+---
+
+## TASK 15.3 — Crowd density analysis
+
+---
+
+## TASK 15.4 — Movement analytics
+
+---
+
+# STAGE 16 — MULTI CAMERA SYSTEM
+
+# Goal
+
+Enterprise feel.
+
+---
+
+## TASK 16.1 — Multi-camera manager
+
+---
+
+## TASK 16.2 — Parallel stream processing
+
+---
+
+## TASK 16.3 — Camera health monitoring
+
+---
+
+## TASK 16.4 — Cross-camera tracking
+
+Hard optional feature.
+
+---
+
+# STAGE 17 — AI EXPLANATION SYSTEM
+
+# Goal
+
+AI explainable alerts.
+
+---
+
+## TASK 17.1 — Generate alert reason
+
+Ví dụ:
+
+```text id="ggh1zh"
+Aggressive motion detected
+```
+
+---
+
+## TASK 17.2 — Event summary generator
+
+---
+
+## TASK 17.3 — Incident report generator
+
+---
+
+# STAGE 18 — AI SECURITY ASSISTANT (WOW)
+
+# Goal
+
+Chat với hệ thống.
+
+---
+
+## TASK 18.1 — Event search API
+
+---
+
+## TASK 18.2 — Vector database
+
+Optional:
+
+* Qdrant
+
+---
+
+## TASK 18.3 — LLM integration
+
+Ví dụ:
+
+* Gemini
+* OpenAI
+
+---
+
+## TASK 18.4 — Chat UI
+
+---
+
+## TASK 18.5 — Natural language querying
+
+Ví dụ:
+
+```text id="e9g1ls"
+"What happened yesterday?"
+```
+
+---
+
+# STAGE 19 — OPTIMIZATION
+
+# Goal
+
+Realtime thật.
+
+---
+
+## TASK 19.1 — GPU acceleration
+
+---
+
+## TASK 19.2 — Async processing
+
+---
+
+## TASK 19.3 — Frame skipping
+
+---
+
+## TASK 19.4 — Memory optimization
+
+---
+
+## TASK 19.5 — FPS optimization
+
+---
+
+# STAGE 20 — DEPLOYMENT
+
+# Goal
+
+Production-ready.
+
+---
+
+## TASK 20.1 — Docker compose
+
+---
+
+## TASK 20.2 — Nginx reverse proxy
+
+---
+
+## TASK 20.3 — HTTPS setup
+
+---
+
+## TASK 20.4 — VPS deployment
+
+---
+
+## TASK 20.5 — Environment configs
+
+---
+
+# STAGE 21 — TESTING
+
+# Goal
+
+Ổn định.
+
+---
+
+## TASK 21.1 — Camera failure testing
+
+---
+
+## TASK 21.2 — Stress test
+
+---
+
+## TASK 21.3 — Multi-person testing
+
+---
+
+## TASK 21.4 — FPS benchmark
+
+---
+
+## TASK 21.5 — False alarm testing
+
+---
+
+# STAGE 22 — DOCUMENTATION
+
+# Goal
+
+Bảo vệ mạnh.
+
+---
+
+## TASK 22.1 — System architecture diagram
+
+---
+
+## TASK 22.2 — AI pipeline diagram
+
+---
+
+## TASK 22.3 — Database ERD
+
+---
+
+## TASK 22.4 — Sequence diagrams
+
+---
+
+## TASK 22.5 — Benchmark report
+
+---
+
+# STAGE 23 — DEMO PREPARATION
+
+# Goal
+
+Demo cực wow.
+
+---
+
+## TASK 23.1 — Demo scenarios
+
+Ví dụ:
+
+* stranger intrusion
+* fight detection
+* fall detection
+
+---
+
+## TASK 23.2 — Fake CCTV footage
+
+---
+
+## TASK 23.3 — Presentation slides
+
+---
+
+## TASK 23.4 — Auto demo script
+
+---
+
+# PRIORITY THẬT SỰ
+
+# MUST HAVE
+
+```text id="l7u3sa"
+camera
+→ YOLO
+→ tracking
+→ face recognition
+→ alert
+→ dashboard
+```
+
+---
+
+# IMPORTANT
+
+```text id="ow5d35"
+pose
+→ action recognition
+→ anomaly engine
+→ replay
+```
+
+---
+
+# WOW
+
+```text id="70lf7t"
+heatmap
+AI explanation
+multi-camera
+AI assistant
+```
+
+---
+
+# MVP mạnh đủ bảo vệ
+
+```text id="0ybk7t"
+✓ realtime camera
+✓ detect person
+✓ track person
+✓ recognize known/unknown
+✓ stranger alert
+✓ fight/fall detection
+✓ replay clip
+✓ dashboard
+✓ realtime websocket alerts
+```
+
+Chỉ cần build tốt phần này là đồ án đã rất mạnh rồi.
