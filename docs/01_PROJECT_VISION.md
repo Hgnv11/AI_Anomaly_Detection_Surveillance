@@ -1,157 +1,153 @@
-# PROJECT VISION
+# TẦM NHÌN DỰ ÁN
 
-## 1. Project Overview
+## 1. Tổng quan dự án
 
-**AI Intelligent Surveillance System** is a real-time, AI-powered video surveillance platform designed to detect, track, recognize, and classify human behavior across multiple camera feeds. The system fuses multiple AI models — object detection, multi-object tracking, face recognition, pose estimation, and action recognition — into a unified anomaly detection engine that generates real-time alerts with evidence replay.
+**AI Intelligent Surveillance System** là nền tảng giám sát video thời gian thực được hỗ trợ bởi AI được thiết kế để phát hiện track, nhận dạng và phân loại hành vi của con người trên nhiều nguồn cấp dữ liệu camera. Hệ thống kết hợp nhiều mô hình AI — object detection, multi-object tracking, face recognition, pose estimation và action recognition — vào một công cụ anomaly detection thống nhất tạo ra cảnh báo theo thời gian thực với tính năng phát lại bằng chứng.
 
-This is a full-stack graduation thesis project built with production-grade engineering practices: React dashboard, FastAPI backend, PostgreSQL persistence, Redis caching, WebSocket real-time communication, and a containerized Docker deployment.
+Đây là một dự án luận văn tốt nghiệp đầy đủ được xây dựng bằng các phương pháp kỹ thuật cấp sản xuất: React dashboard, FastAPI backend, PostgreSQL, tính bền bỉ của Redis, giao tiếp thời gian thực WebSocket và một bộ nhớ đệm Docker deployment.
 
-### Key Differentiator
+### Điểm khác biệt chính
 
-Unlike traditional CCTV systems that require human monitoring, this system autonomously understands *who* is in the frame, *what* they are doing, and *whether* it is anomalous — then alerts operators in real-time with actionable evidence.
+Không giống như các hệ thống camera quan sát truyền thống yêu cầu sự giám sát của con người, hệ thống này tự động hiểu *ai* đang ở trong frame, *họ* đang làm gì và *liệu* điều đó có bất thường hay không — sau đó cảnh báo cho người vận hành trong thời gian thực bằng bằng chứng hữu ích.
 
 ---
 
-## 2. Problems Solved
+## 2. Vấn đề được giải quyết
 
-| Problem | How We Solve It |
+| Vấn đề | Cách chúng tôi giải quyết nó |
 |---|---|
-| Human operators cannot monitor multiple cameras 24/7 | AI pipeline processes all feeds automatically |
-| Traditional CCTV only records, does not understand | YOLO + ByteTrack + action recognition provides semantic understanding |
-| Unknown intruders go undetected | Face recognition classifies known vs unknown persons |
-| Violent incidents are noticed too late | Action recognition detects fights, falls, running in real-time |
-| No evidence trail for incidents | Replay buffer captures pre/post event clips automatically |
-| Alert fatigue from false positives | Anomaly scoring engine with temporal smoothing reduces noise |
-| Lack of centralized monitoring dashboard | React dashboard with live feeds, alerts, and analytics |
+| Người vận hành không thể giám sát nhiều camera 24/7 | AI pipeline tự động xử lý tất cả các nguồn cấp dữ liệu |
+| CCTV truyền thống chỉ ghi hình, không hiểu | YOLO + ByteTrack + action recognition cung cấp sự hiểu biết về ngữ nghĩa |
+| Những kẻ xâm nhập không xác định sẽ không bị phát hiện | Face recognition phân loại người đã biết và người chưa biết |
+| Sự cố bạo lực được nhận ra quá muộn | Action recognition phát hiện đánh nhau, té ngã, chạy theo thời gian thực |
+| Không có dấu vết bằng chứng cho sự cố | Replay buffer tự động quay các clip event trước/sau |
+| Alert mệt mỏi do dương tính giả | Công cụ chấm điểm bất thường với temporal smoothing giúp giảm tiếng ồn |
+| Thiếu giám sát tập trung dashboard | React dashboard với nguồn cấp dữ liệu trực tiếp, cảnh báo và phân tích |
 
 ---
 
-## 3. System Goals
+## 3. Mục tiêu hệ thống
 
-### Primary Goals (MUST-HAVE)
+### Mục tiêu chính (PHẢI CÓ)
 
-1. **Real-time person detection** — Detect all persons in camera feeds at ≥15 FPS
-2. **Multi-object tracking** — Assign persistent IDs to tracked persons across frames
-3. **Face recognition** — Classify persons as known (enrolled) or unknown (stranger)
-4. **Stranger alerts** — Generate real-time alerts when unknown persons are detected
-5. **Action recognition** — Classify human actions (fight, fall, running, walking)
-6. **Anomaly detection** — Score and classify anomalous behavior
-7. **Real-time dashboard** — Live camera feeds with overlays, alert panel, statistics
-8. **WebSocket alerts** — Push alerts to dashboard instantly
-9. **Evidence replay** — Auto-capture and store video clips around anomaly events
-10. **REST API** — Full CRUD for cameras, events, alerts, persons
+1. **Phát hiện người theo thời gian thực** — Phát hiện tất cả những người trong nguồn cấp dữ liệu camera ở ≥15 FPS
+2. **Multi-object tracking** — Gán ID liên tục cho những người được theo dõi trên các khung
+3. **Face recognition** — Phân loại người là đã biết (đã đăng ký) hoặc chưa biết (người lạ)
+4. **Cảnh báo người lạ** — Tạo cảnh báo theo thời gian thực khi phát hiện thấy người lạ
+5. **Action recognition** — Phân loại hành động của con người (đánh nhau, ngã, chạy, đi)
+6. **Anomaly detection** — Chấm điểm và phân loại hành vi bất thường
+7. **dashboard thời gian thực** — Nguồn cấp dữ liệu camera trực tiếp với lớp phủ, Dashboard alert, số liệu thống kê
+8. **Cảnh báo WebSocket** — Đẩy cảnh báo tới dashboard ngay lập tức
+9. **Phát lại bằng chứng** — Tự động quay và lưu trữ các video clip xung quanh các sự kiện bất thường
+10. **REST API** — CRUD đầy đủ dành cho máy ảnh, sự kiện, cảnh báo, con người
 
-### Secondary Goals (IMPORTANT)
+### Mục tiêu phụ (QUAN TRỌNG)
 
-11. **Multi-camera support** — Process 2-4 cameras concurrently
-12. **Heatmap analytics** — Visualize person density over time
-13. **Incident reports** — Generate summaries of detected anomalies
+11. **Hỗ trợ Multi-camera** — Xử lý đồng thời 2-4 camera
+12. **Phân tích bản đồ nhiệt** — Trực quan hóa mật độ người theo thời gian
+13. **Báo cáo sự cố** — Tạo bản tóm tắt các điểm bất thường được phát hiện
 
-### Stretch Goals (WOW / OPTIONAL)
-
-14. **AI explanation system** — Natural language descriptions of why alerts triggered
-15. **Cross-camera tracking** — Re-identify persons across different cameras
-16. **AI security assistant** — LLM-powered natural language queries over event history
+### Mục tiêu kéo dài (WOW / TÙY CHỌN)14. **Hệ thống giải thích AI** — Mô tả bằng ngôn ngữ tự nhiên về lý do cảnh báo được kích hoạt
+15. **Theo dõi Cross-camera** — Xác định lại người trên các camera khác nhau
+16. **Trợ lý bảo mật AI** — Truy vấn ngôn ngữ tự nhiên được hỗ trợ bởi LLM trong lịch sử event
 
 ---
 
-## 4. System Capabilities
+## 4. Khả năng của hệ thống
 
-### 4.1 AI Capabilities
+### 4.1 Khả năng AI
 
-| Capability | Model/Algorithm | Output |
+| Năng lực | Model/Thuật toán | Đầu ra |
 |---|---|---|
-| Person Detection | YOLOv11 | Bounding boxes + confidence scores |
-| Multi-Object Tracking | ByteTrack | Persistent track IDs per person |
-| Face Detection | InsightFace (RetinaFace) | Face bounding boxes |
-| Face Recognition | InsightFace (ArcFace) | 512-d embeddings, identity match |
-| Pose Estimation | MediaPipe Pose | 33 body keypoints per person |
-| Action Recognition | CNN + LSTM (custom) | Action class + confidence |
-| Anomaly Detection | Rule engine + scoring | Anomaly score 0-100, severity level |
+| Phát hiện người | YOLOv11 | Bounding box + confidence score |
+| Multi-Object Tracking | ByteTrack | ID track liên tục cho mỗi người |
+| Nhận diện khuôn mặt | InsightFace (RetinaFace) | Bounding box khuôn mặt |
+| Face Recognition | InsightFace (ArcFace) | nhúng 512-d, khớp danh tính |
+| Pose Estimation | MediaPipe Pose | 33 điểm cơ thể mỗi người |
+| Action Recognition | CNN + LSTM (tùy chỉnh) | Lớp hành động + sự tự tin |
+| Anomaly Detection | Rule engine + ghi điểm | Điểm bất thường 0-100, mức độ nghiêm trọng |
 
-### 4.2 System Capabilities
+### 4.2 Khả năng của hệ thống
 
-| Capability | Description |
+| Năng lực | Mô tả |
 |---|---|
-| Real-time streaming | WebSocket-based frame streaming to dashboard |
-| Event persistence | All events stored in PostgreSQL with timestamps |
-| Evidence capture | Circular buffer captures ±30s around events |
-| Alert management | Create, acknowledge, resolve alert lifecycle |
-| Camera management | Add/remove/configure cameras via API |
-| Person enrollment | Upload face images to register known persons |
+| Truyền phát thời gian thực | Truyền frame dựa trên WebSocket tới dashboard |
+| Sự kiên trì của Event | Tất cả các sự kiện được lưu trữ trong PostgreSQL có dấu thời gian |
+| Thu thập bằng chứng | Bộ đệm tròn ghi lại ±30 giây xung quanh các sự kiện |
+| Quản lý Alert | Tạo, xác nhận, giải quyết vòng đời alert |
+| Quản lý Camera | Thêm/xóa/cấu hình camera qua API |
+| Người đăng ký | Tải hình ảnh khuôn mặt lên để đăng ký người đã biết |
 
 ---
 
-## 5. Non-Functional Requirements
+## 5. Yêu cầu phi chức năng
 
-### 5.1 Performance
+### 5.1 Hiệu suất
 
-| Metric | Target | Rationale |
+| Số liệu | Mục tiêu | Cơ sở lý luận |
 |---|---|---|
-| Detection FPS | ≥15 FPS per camera | Minimum for smooth real-time perception |
-| Alert latency | <2 seconds end-to-end | From detection to dashboard notification |
-| API response time | <200ms (p95) | Standard web API performance |
-| Dashboard load time | <3 seconds | First meaningful paint |
-| Concurrent cameras | 2-4 cameras | Thesis scope, single-GPU constraint |
+| Phát hiện FPS | ≥15 FPS mỗi camera | Mức tối thiểu để nhận biết thời gian thực mượt mà |
+| Độ trễ Alert | <2 giây từ đầu đến cuối | Từ phát hiện đến thông báo dashboard |
+| Thời gian phản hồi API | <200ms (tr95) | Hiệu suất API web tiêu chuẩn |
+| Thời gian tải Dashboard | <3 giây | Sơn ý nghĩa đầu tiên |
+| Camera đồng thời | 2-4 camera | Phạm vi luận án, ràng buộc GPU đơn |
 
-### 5.2 Reliability
+### 5.2 Confidence
 
-- Camera auto-reconnect on connection loss (retry with exponential backoff)
-- Graceful degradation: if face recognition is slow, detection + tracking continue
-- Event deduplication: same anomaly within 30s window → single alert
+- Camera tự động kết nối lại khi mất kết nối (thử lại với thời gian chờ theo cấp số nhân)
+- Suy thoái nhẹ nhàng: nếu face recognition chậm, việc phát hiện + theo dõi sẽ tiếp tục
+- Loại bỏ trùng lặp Event: sự bất thường tương tự trong cửa sổ 30 giây → một alert
 
-### 5.3 Maintainability
+### 5.3 Khả năng bảo trì
 
-- Clean architecture with separation of concerns
-- Type-annotated Python (mypy compatible)
-- TypeScript for frontend
-- Modular AI pipeline (each stage independently replaceable)
-- Comprehensive logging with structured output
+- Kiến trúc sạch sẽ với sự tách biệt các mối quan tâm
+- Python có chú thích kiểu (tương thích với mypy)
+- TypeScript cho frontend
+- Mô-đun AI pipeline (mỗi giai đoạn có thể thay thế độc lập)
+- Ghi nhật ký toàn diện với đầu ra có cấu trúc
 
-### 5.4 Security
+### 5.4 Bảo mật
 
-- API authentication via JWT tokens (OPTIONAL for thesis, but architecture supports it)
-- WebSocket connections validated
-- Face embedding data treated as PII — not exposed in API responses
-- Environment-based configuration (no secrets in code)
+- Xác thực API thông qua mã thông báo JWT (TÙY CHỌN cho luận án, nhưng kiến trúc hỗ trợ nó)
+- Đã xác thực kết nối WebSocket
+- Dữ liệu Face embedding được xử lý dưới dạng PII - không được hiển thị trong phản hồi API
+- Cấu hình dựa trên môi trường (không có bí mật trong mã)
 
-### 5.5 Deployability
+### 5.5 Khả năng triển khai
 
-- Single `docker-compose up` to start entire system
-- Environment-specific configs via `.env` files
-- Nginx reverse proxy for production routing
-- Health check endpoints for all services
-
----
-
-## 6. Scope Boundaries
-
-### In Scope
-
-- Single-server deployment (thesis demo environment)
-- Webcam + RTSP camera sources
-- Person-focused detection (not vehicles, animals, etc.)
-- Pre-trained YOLO + InsightFace models (no custom training for detection/face)
-- Custom-trained action recognition model (CNN+LSTM on public datasets)
-
-### Out of Scope
-
-- Cloud deployment (AWS/GCP)
-- Mobile application
-- Audio analysis
-- License plate recognition
-- Distributed multi-server architecture
-- End-user authentication/authorization system (admin-only for thesis)
+- Một `docker-compose up` để khởi động toàn bộ hệ thống
+- Cấu hình dành riêng cho môi trường thông qua các tệp `.env`
+- Proxy ngược Nginx để định tuyến sản xuất
+- Điểm cuối Health check cho tất cả các dịch vụ
 
 ---
 
-## 7. Success Criteria
+## 6. Ranh giới phạm vi
 
-| Criteria | Measurement |
+### Trong phạm vi- Máy chủ đơn deployment (môi trường demo luận văn)
+- Webcam + nguồn RTSP camera
+- Phát hiện tập trung vào con người (không phải phương tiện, động vật, v.v.)
+- Các mẫu YOLO + InsightFace được đào tạo trước (không đào tạo tùy chỉnh để phát hiện/khuôn mặt)
+- action recognition model được đào tạo tùy chỉnh (CNN+LSTM trên bộ dữ liệu công khai)
+
+### Ngoài phạm vi
+
+- Đám mây deployment (AWS/GCP)
+- Ứng dụng di động
+- Phân tích âm thanh
+- Nhận dạng biển số xe
+- Kiến trúc đa máy chủ phân tán
+- Hệ thống xác thực/ủy quyền của người dùng cuối (chỉ dành cho quản trị viên cho luận án)
+
+---
+
+## 7. Tiêu chí thành công
+
+| Tiêu chí | Đo lường |
 |---|---|
-| Person detection accuracy | mAP ≥ 0.7 on test footage |
-| Face recognition accuracy | ≥90% on enrolled persons |
-| Action recognition accuracy | ≥80% on 4-class classification |
-| Real-time performance | ≥15 FPS sustained on single GPU |
-| System stability | 1-hour continuous run without crash |
-| Thesis demo | Live demo with all core features working |
+| Độ chính xác phát hiện người | mAP ≥ 0,7 trên đoạn phim thử nghiệm |
+| Độ chính xác của Face recognition | ≥90% số người đã đăng ký |
+| Độ chính xác của Action recognition | ≥80% khi phân loại 4 lớp |
+| Hiệu suất thời gian thực | ≥15 FPS được duy trì trên một GPU |
+| Tính ổn định của hệ thống | Chạy liên tục 1 giờ không gặp sự cố |
+| Demo luận văn | Bản demo trực tiếp với tất cả các tính năng cốt lõi đang hoạt động |

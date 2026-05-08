@@ -1,0 +1,10 @@
+{
+  "name": "surveillance-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "echo \"Frontend scaffold only. Vite setup starts in Phase 4.\"",
+    "build": "echo \"Frontend scaffold only. Vite setup starts in Phase 4.\""
+  }
+}

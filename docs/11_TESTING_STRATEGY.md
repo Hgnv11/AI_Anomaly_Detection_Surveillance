@@ -1,26 +1,25 @@
-# TESTING STRATEGY
+CHIẾN LƯỢC #TESTING
 
-## 1. Testing Philosophy
+## 1. Triết lý Testing
 
-For a thesis project, testing should focus on **confidence, not coverage metrics**. We test the things that are most likely to break and most costly when they do.
+Đối với một dự án luận văn, testing nên tập trung vào **confidence chứ không phải các chỉ số về mức độ bao phủ**. Chúng tôi kiểm tra những thứ có nhiều khả năng bị hỏng nhất và tốn kém nhất khi chúng xảy ra.
 
-### Testing Priorities
+### Ưu tiên Testing
 
-| Priority | What to Test | Why |
+| Ưu tiên | Kiểm tra cái gì | Tại sao |
 |---|---|---|
-| 🔴 Critical | API endpoints return correct responses | Breaks frontend integration |
-| 🔴 Critical | AI pipeline produces valid output format | Breaks entire downstream flow |
-| 🟡 Important | Database operations (CRUD) | Data integrity |
-| 🟡 Important | WebSocket message format | Breaks real-time features |
-| 🟢 Nice-to-have | Frontend component rendering | Visual bugs are low-impact |
-| 🟢 Nice-to-have | Edge cases in anomaly rules | Fine-tuning, not correctness |
+| 🔴 Quan trọng | Điểm cuối API trả về phản hồi chính xác | Phá vỡ tích hợp frontend |
+| 🔴 Quan trọng | AI pipeline tạo định dạng đầu ra hợp lệ | Phá vỡ toàn bộ dòng chảy hạ lưu |
+| 🟡 Quan trọng | Hoạt động Database (CRUD) | Toàn vẹn dữ liệu |
+| 🟡 Quan trọng | Định dạng tin nhắn WebSocket | Phá vỡ các tính năng thời gian thực |
+| 🟢 Có thì vui | Kết xuất thành phần Frontend | Lỗi hình ảnh có tác động thấp |
+| 🟢 Có thì vui | Các trường hợp cạnh trong quy tắc bất thường | Tinh chỉnh, không chính xác |
 
 ---
 
-## 2. Backend Tests (pytest)
+## 2. Kiểm tra Backend (pytest)
 
-### 2.1 Setup
-
+### 2.1 Thiết lập
 ```bash
 # backend/requirements-test.txt
 pytest
@@ -29,8 +28,7 @@ httpx        # Async HTTP test client for FastAPI
 pytest-cov
 factory-boy  # Test data factories
 ```
-
-### 2.2 Test Structure
+### 2.2 Cấu trúc kiểm tra
 
 ```
 backend/
@@ -45,9 +43,7 @@ backend/
 │       ├── test_alert_service.py
 │       └── test_event_service.py
 ```
-
-### 2.3 Test Fixtures
-
+### 2.3 Lịch thi đấu
 ```python
 # backend/tests/conftest.py
 import pytest
@@ -83,9 +79,7 @@ async def client(db_session):
         yield client
     app.dependency_overrides.clear()
 ```
-
-### 2.4 API Test Examples
-
+### 2.4 Ví dụ kiểm tra API
 ```python
 # backend/tests/test_cameras.py
 import pytest
@@ -160,9 +154,7 @@ async def test_alert_lifecycle(client):
     # Verify final status
     pass
 ```
-
-### 2.5 Service Layer Tests
-
+### 2.5 Kiểm tra lớp Service
 ```python
 # backend/tests/test_services/test_alert_service.py
 import pytest
@@ -196,22 +188,18 @@ async def test_deduplication(db_session):
     
     assert alert2 is None  # Should be suppressed
 ```
-
-### 2.6 Running Backend Tests
-
+### 2.6 Chạy thử nghiệm Backend
 ```bash
 cd backend
 pytest tests/ -v
 pytest tests/ -v --cov=app --cov-report=html
 pytest tests/test_cameras.py -v  # Single file
 ```
-
 ---
 
-## 3. AI Pipeline Tests
+## 3. Kiểm tra AI Pipeline
 
-### 3.1 Unit Tests for AI Modules
-
+### 3.1 Kiểm tra đơn vị cho mô-đun AI
 ```python
 # ai/tests/test_detector.py
 import numpy as np
@@ -252,9 +240,7 @@ def test_confidence_threshold(detector):
     for det in detections:
         assert det.confidence >= detector.conf_thresh
 ```
-
-### 3.2 Integration Test for Pipeline
-
+### 3.2 Kiểm thử tích hợp cho Pipeline
 ```python
 # ai/tests/test_pipeline.py
 import numpy as np
@@ -284,9 +270,7 @@ def test_pipeline_handles_no_detections():
     assert len(result.tracks) == 0
     assert result.anomaly.score == 0
 ```
-
-### 3.3 Anomaly Engine Tests
-
+### 3.3 Thử nghiệm Anomaly Engine
 ```python
 # ai/tests/test_anomaly_engine.py
 from ai.anomaly.anomaly_engine import AnomalyEngine, PipelineContext
@@ -329,13 +313,11 @@ def test_no_anomaly_for_known_person_walking():
     assert result.score == 0
     assert result.severity == "none"
 ```
-
 ---
 
-## 4. FPS Benchmark Tests
+## 4. Kiểm tra điểm chuẩn FPS
 
-### 4.1 Benchmark Script
-
+### 4.1 Tập lệnh điểm chuẩn
 ```python
 # scripts/benchmark.py
 """Benchmark AI pipeline FPS on various configurations."""
@@ -382,10 +364,9 @@ if __name__ == "__main__":
     print("CPU Benchmark")
     benchmark_pipeline("cpu", num_frames=100, resolution=(640, 480))
 ```
+### 4.2 Kết quả mong đợi
 
-### 4.2 Expected Results
-
-| Config | Target | Acceptable |
+| Cấu hình | Mục tiêu | Chấp nhận được |
 |---|---|---|
 | GPU (RTX 3060) + 640px | ≥25 FPS | ≥15 FPS |
 | GPU (GTX 1060) + 640px | ≥15 FPS | ≥10 FPS |
@@ -394,10 +375,9 @@ if __name__ == "__main__":
 
 ---
 
-## 5. Stress Testing
+## 5. Căng thẳng Testing
 
-### 5.1 Multi-Camera Load Test
-
+### 5.1 Kiểm tra tải Multi-Camera
 ```python
 # scripts/stress_test.py
 """Test system under multi-camera load."""
@@ -426,9 +406,7 @@ async def stress_test(num_cameras: int, duration_seconds: int):
 # Run
 asyncio.run(stress_test(num_cameras=4, duration_seconds=60))
 ```
-
-### 5.2 API Load Test
-
+### 5.2 Kiểm tra tải API
 ```python
 # scripts/api_stress.py
 """Simple API load test."""
@@ -471,25 +449,23 @@ async def load_test(url: str, num_requests: int, concurrency: int):
 
 asyncio.run(load_test("http://localhost:8000/api/cameras", 1000, 50))
 ```
-
 ---
 
-## 6. Anomaly Validation
+## 6. Xác thực bất thường
 
-### 6.1 Scenario-Based Testing
+### 6.1 Testing dựa trên kịch bản
 
-| Scenario | Input | Expected Output |
+| Kịch bản | Đầu vào | Sản lượng dự kiến ​​|
 |---|---|---|
-| Known person walking | Enrolled face + walking pose | Score 0, no alert |
-| Unknown person standing | Unknown face + standing | Score 40, medium alert |
-| Unknown person at night | Unknown face + 3AM timestamp | Score 60, high alert |
-| Two persons fighting | Fighting action, confidence 0.8 | Score 80, critical alert |
-| Person falling | Fall action, confidence 0.75 | Score 70, critical alert |
-| Known person running | Enrolled face + running | Score 0, no alert |
-| Multiple unknowns | 3+ unknown faces | Score 70, high alert |
+| Người được biết đang đi bộ | Khuôn mặt ghi danh + tư thế đi bộ | Điểm 0, không có alert |
+| Người vô danh đứng | Không rõ khuôn mặt + đứng | Điểm 40, trung bình alert |
+| Người vô danh trong đêm | Khuôn mặt không xác định + dấu thời gian 3 giờ sáng | Điểm 60, cao alert |
+| Hai người đánh nhau | Hành động chiến đấu, tự tin 0,8 | Điểm 80, nghiêm trọng alert |
+| Người rơi | Hành động sa ngã, tự tin 0,75 | Điểm 70, nghiêm trọng alert |
+| Người được biết đang chạy | Đăng ký mặt + chạy | Điểm 0, không có alert |
+| Nhiều ẩn số | 3+ gương mặt vô danh | Điểm 70, cao alert |
 
-### 6.2 Test with Recorded Video
-
+### Kiểm tra 6.2 với video đã ghi
 ```python
 # scripts/test_with_video.py
 """Run pipeline on pre-recorded test videos."""
@@ -532,11 +508,9 @@ def test_video(video_path: str, expected_events: list):
 test_video("datasets/test/fight_clip.mp4", [{"type": "R002"}])
 test_video("datasets/test/normal_walking.mp4", [])  # Expect no events
 ```
-
 ---
 
-## 7. Running All Tests
-
+## 7. Chạy tất cả các bài kiểm tra
 ```bash
 # Backend tests
 cd backend && pytest tests/ -v --cov=app
@@ -552,9 +526,7 @@ docker compose up -d
 python scripts/api_stress.py
 python scripts/test_with_video.py
 ```
-
-### CI/CD Integration (OPTIONAL)
-
+### Tích hợp CI/CD (TÙY CHỌN)
 ```yaml
 # .github/workflows/test.yml
 name: Tests

@@ -1,33 +1,32 @@
-# CODING STANDARDS
+# TIÊU CHUẨN MÃ HÓA
 
-## 1. General Principles
+## 1. Nguyên tắc chung
 
-1. **Readability over cleverness** — Code is read far more than it is written.
-2. **Explicit over implicit** — Type hints, clear variable names, no magic numbers.
-3. **Single Responsibility** — Each function/class does one thing well.
-4. **DRY, but not at the cost of clarity** — Duplication is acceptable if the alternative is unclear abstraction.
-5. **Fail fast** — Validate inputs early, raise meaningful errors.
+1. **Dễ đọc hơn là thông minh** — Mã được đọc nhiều hơn là viết.
+2. **Rõ ràng hơn ẩn** — Nhập gợi ý, xóa tên biến, không có số ma thuật.
+3. **Trách nhiệm duy nhất** — Mỗi hàm/lớp thực hiện tốt một việc.
+4. **KHÔ, nhưng không phải trả giá bằng sự rõ ràng** — Việc sao chép có thể được chấp nhận nếu giải pháp thay thế là sự trừu tượng không rõ ràng.
+5. **Thất bại nhanh** — Xác thực đầu vào sớm, đưa ra các lỗi có ý nghĩa.
 
 ---
 
 ## 2. Python (Backend + AI)
 
-### 2.1 Naming Conventions
+### 2.1 Quy ước đặt tên
 
-| Element | Convention | Example |
+| Yếu tố | Công ước | Ví dụ |
 |---|---|---|
-| Files/modules | `snake_case` | `camera_worker.py` |
-| Classes | `PascalCase` | `CameraWorker` |
-| Functions | `snake_case` | `process_frame()` |
-| Variables | `snake_case` | `frame_count` |
-| Constants | `UPPER_SNAKE_CASE` | `MAX_RETRY_COUNT` |
-| Private | Prefix `_` | `_internal_state` |
-| Type aliases | `PascalCase` | `DetectionList = list[Detection]` |
+| Tệp/mô-đun | `snake_case` | `camera_worker.py` |
+| Lớp học | `PascalCase` | `CameraWorker` |
+| Chức năng | `snake_case` | `process_frame()` |
+| Biến | `snake_case` | `frame_count` |
+| Hằng số | `UPPER_SNAKE_CASE` | `MAX_RETRY_COUNT` |
+| Riêng tư | Tiền tố `_` | `_internal_state` |
+| Nhập bí danh | `PascalCase` | `DetectionList = list[Detection]` |
 
-### 2.2 Type Hints
+### 2.2 Gợi ý loại
 
-**All functions must have type hints.** No exceptions.
-
+**Tất cả các hàm phải có gợi ý loại.** Không có ngoại lệ.
 ```python
 # ✅ Good
 def process_frame(frame: np.ndarray, timestamp: float) -> list[Detection]:
@@ -37,11 +36,9 @@ def process_frame(frame: np.ndarray, timestamp: float) -> list[Detection]:
 def process_frame(frame, timestamp):
     ...
 ```
+Sử dụng `from __future__ import annotations` để tham khảo chuyển tiếp.
 
-Use `from __future__ import annotations` for forward references.
-
-### 2.3 Dataclasses for Data Structures
-
+### 2.3 Lớp dữ liệu cho cấu trúc dữ liệu
 ```python
 # ✅ Good — Clear, typed, immutable-friendly
 @dataclass
@@ -53,14 +50,12 @@ class Detection:
 # ❌ Bad — Magic dict keys, no type safety
 detection = {"bbox": [1, 2, 3, 4], "conf": 0.9}
 ```
+### 2.4 Quy tắc không đồng bộ (FastAPI)
 
-### 2.4 Async Rules (FastAPI)
-
-- **Route handlers**: Always `async def`
-- **Database operations**: Always use async SQLAlchemy
-- **CPU-bound AI inference**: Run in thread pool via `asyncio.to_thread()` or use separate worker process
-- **Never block the event loop**: No `time.sleep()`, use `asyncio.sleep()`
-
+- **Trình xử lý tuyến đường**: Luôn `async def`
+- **Thao tác Database**: Luôn sử dụng SQLAlchemy không đồng bộ
+- **Suy luận AI gắn với CPU**: Chạy trong nhóm luồng thông qua `asyncio.to_thread()` hoặc sử dụng quy trình worker riêng biệt
+- **Không bao giờ chặn vòng lặp event**: Không có `time.sleep()`, sử dụng `asyncio.sleep()`
 ```python
 # ✅ Good
 @router.get("/cameras")
@@ -74,9 +69,7 @@ async def list_cameras():
     result = db_session.query(Camera).all()  # Blocking!
     return result
 ```
-
-### 2.5 Error Handling
-
+### 2.5 Xử lý lỗi
 ```python
 # Use specific exceptions, not bare except
 try:
@@ -95,9 +88,7 @@ try:
 except:
     pass
 ```
-
-### 2.6 Logging Conventions
-
+### 2.6 Quy ước ghi nhật ký
 ```python
 import logging
 
@@ -117,9 +108,7 @@ logger.info("Detection completed: persons=%d, fps=%.1f", count, fps)
 # ❌ Bad — eager f-string (formats even if log level disabled)
 logger.debug(f"Detection completed: persons={count}, fps={fps}")
 ```
-
-### 2.7 Imports
-
+### 2.7 Nhập khẩu
 ```python
 # Standard library
 import os
@@ -138,11 +127,9 @@ from app.models.camera import Camera
 from app.schemas.camera import CameraCreate
 from app.services.camera_service import CameraService
 ```
+Thứ tự: stdlib → bên thứ ba → cục bộ, cách nhau bằng dòng trống.
 
-Order: stdlib → third-party → local, separated by blank lines.
-
-### 2.8 Docstrings
-
+### 2.8 Chuỗi tài liệu
 ```python
 def match_face(
     embedding: np.ndarray,
@@ -166,26 +153,24 @@ def match_face(
         ValueError: If embedding dimension is not 512.
     """
 ```
-
 ---
 
 ## 3. JavaScript / React (Frontend)
 
-### 3.1 Naming Conventions
+### 3.1 Quy ước đặt tên
 
-| Element | Convention | Example |
+| Yếu tố | Công ước | Ví dụ |
 |---|---|---|
-| Files (components) | `PascalCase.jsx` | `CameraCard.jsx` |
-| Files (utils/hooks) | `camelCase.js` | `useAlertStore.js` |
-| Components | `PascalCase` | `CameraGrid` |
-| Functions | `camelCase` | `handleClick()` |
-| Variables | `camelCase` | `alertCount` |
-| Constants | `UPPER_SNAKE_CASE` | `MAX_CAMERAS` |
-| CSS classes | Tailwind utilities | `bg-slate-800 p-4` |
-| Custom hooks | `use` prefix | `useWebSocket()` |
+| Tệp (thành phần) | `PascalCase.jsx` | `CameraCard.jsx` |
+| Tệp (utils/hook) | `camelCase.js` | `useAlertStore.js` |
+| Linh kiện | `PascalCase` | `CameraGrid` |
+| Chức năng | `camelCase` | `handleClick()` |
+| Biến | `camelCase` | `alertCount` |
+| Hằng số | `UPPER_SNAKE_CASE` | `MAX_CAMERAS` |
+| Lớp CSS | Tiện ích Tailwind | `bg-slate-800 p-4` |
+| Móc tùy chỉnh | Tiền tố `use` | `useWebSocket()` |
 
-### 3.2 Component Structure
-
+### 3.2 Cấu trúc thành phần
 ```jsx
 // Standard component template
 import { useState, useEffect, memo } from 'react';
@@ -221,11 +206,9 @@ function AlertCard({ alert, onAcknowledge, onResolve }) {
 // 7. Memoize if component receives stable props and renders frequently
 export default memo(AlertCard);
 ```
+### 3.3 Xác thực đạo cụ
 
-### 3.3 Props Validation
-
-Use JSDoc or PropTypes for key components:
-
+Sử dụng JSDoc hoặc PropTypes cho các thành phần chính:
 ```jsx
 /**
  * @param {Object} props
@@ -237,27 +220,24 @@ function CameraPlayer({ cameraId, showOverlay = true, onError }) {
   // ...
 }
 ```
+### 3.4 Giới hạn kích thước tệp
 
-### 3.4 File Size Limit
-
-- Components: **< 200 lines**. If larger, break into sub-components.
-- Store files: **< 150 lines**. If larger, split into domain stores.
-- Utility files: **< 100 lines**.
+- Thành phần: ****< 200 dòng**. Nếu lớn hơn thì chia thành các thành phần phụ.
+- Lưu trữ file: ****< 150 dòng**. Nếu lớn hơn thì chia thành các cửa hàng tên miền.
+- File tiện ích: **< 100 dòng**.
 
 ---
 
-## 4. Clean Architecture Rules
+## 4. Quy tắc kiến trúc sạch
 
-### 4.1 Backend Layer Separation
+### 4.1 Tách lớp Backend
 
 ```
 Router (HTTP layer) → Service (Business logic) → Model (Data access)
 ```
-
-- **Routers** handle HTTP request/response. No business logic.
-- **Services** implement business rules. No HTTP concepts.
-- **Models** define data structure. No business rules.
-
+- **Bộ định tuyến** xử lý yêu cầu/phản hồi HTTP. Không có logic kinh doanh.
+- **Dịch vụ** thực hiện các quy tắc kinh doanh. Không có khái niệm HTTP.
+- **Mô hình** xác định cấu trúc dữ liệu. Không có quy tắc kinh doanh.
 ```python
 # ✅ Good — Router delegates to service
 @router.post("/cameras")
@@ -276,28 +256,26 @@ async def create_camera(data: CameraCreate, db: AsyncSession = Depends(get_db)):
     await db.commit()
     return camera
 ```
-
-### 4.2 AI Pipeline Separation
+### 4.2 Tách AI Pipeline
 
 ```
 Camera Worker → Pipeline Orchestrator → Individual AI Modules → Publisher
 ```
-
-- Each AI module (detector, tracker, face, pose, action) is independent
-- Modules communicate via defined dataclass contracts
-- Orchestrator coordinates execution order and conditional logic
+- Mỗi mô-đun AI (máy dò, máy theo dõi, khuôn mặt, tư thế, hành động) đều độc lập
+- Các mô-đun giao tiếp thông qua các hợp đồng lớp dữ liệu được xác định
+- Soạn thảo thứ tự thực hiện và logic điều kiện
 
 ---
 
-## 5. Linting & Formatting
+## 5. Linting & Định dạng
 
 ### 5.1 Python
 
-| Tool | Config | Purpose |
+| Công cụ | Cấu hình | Mục đích |
 |---|---|---|
-| `ruff` | `ruff.toml` | Fast linter (replaces flake8, isort) |
-| `black` | `pyproject.toml` | Code formatter |
-| `mypy` | `mypy.ini` | Type checking |
+| `ruff` | `ruff.toml` | Kẻ nói dối nhanh (thay thế Flake8, isort) |
+| `black` | `pyproject.toml` | Trình định dạng mã |
+| `mypy` | `mypy.ini` | Kiểm tra kiểu |
 
 **ruff.toml:**
 ```toml
@@ -308,20 +286,18 @@ target-version = "py311"
 select = ["E", "F", "W", "I", "N", "UP"]
 ignore = ["E501"]  # Line length handled by formatter
 ```
-
-**pyproject.toml (black):**
+**pyproject.toml (màu đen):**
 ```toml
 [tool.black]
 line-length = 100
 target-version = ["py311"]
 ```
-
 ### 5.2 JavaScript
 
-| Tool | Config | Purpose |
+| Công cụ | Cấu hình | Mục đích |
 |---|---|---|
-| ESLint | `.eslintrc.cjs` | Linting |
-| Prettier | `.prettierrc` | Formatting |
+| ESLint | `.eslintrc.cjs` | Lining |
+| Đẹp hơn | `.prettierrc` | Định dạng |
 
 **.prettierrc:**
 ```json
@@ -333,33 +309,31 @@ target-version = ["py311"]
   "printWidth": 100
 }
 ```
-
 ---
 
-## 6. Git Commit Messages
+## 6. Tin nhắn cam kết Git
 
-### Format
+### Định dạng
 
 ```
 <type>(<scope>): <subject>
 
 <body>
 ```
+### Các loại
 
-### Types
-
-| Type | Usage |
+| Loại | Cách sử dụng |
 |---|---|
-| `feat` | New feature |
-| `fix` | Bug fix |
-| `refactor` | Code refactoring (no feature change) |
-| `docs` | Documentation |
-| `style` | Formatting, no code change |
-| `test` | Tests |
-| `chore` | Build, CI, dependencies |
-| `perf` | Performance improvement |
+| `feat` | Tính năng mới |
+| `fix` | Sửa lỗi |
+| `refactor` | Tái cấu trúc mã (không thay đổi tính năng) |
+| `docs` | Tài liệu |
+| `style` | Định dạng, không thay đổi mã |
+| `test` | Kiểm tra |
+| `chore` | Xây dựng, CI, phụ thuộc |
+| `perf` | Cải thiện hiệu suất |
 
-### Examples
+### Ví dụ
 
 ```
 feat(ai): add ByteTrack multi-object tracking
@@ -368,13 +342,11 @@ refactor(frontend): extract CameraPlayer from CameraCard
 docs: update API specification with alert endpoints
 chore: upgrade ultralytics to v8.1.0
 ```
-
 ---
 
-## 7. Configuration Management
+## 7. Quản lý cấu hình
 
-### 7.1 Environment Variables
-
+### 7.1 Biến môi trường
 ```bash
 # .env.example
 
@@ -407,9 +379,7 @@ STORAGE_RETENTION_DAYS=7
 LOG_LEVEL=INFO
 LOG_FORMAT=json
 ```
-
-### 7.2 Config Classes
-
+### 7.2 Các lớp cấu hình
 ```python
 # backend/app/config.py
 from pydantic_settings import BaseSettings
@@ -427,5 +397,4 @@ class Settings(BaseSettings):
 
 settings = Settings()
 ```
-
-**Rule: Never commit `.env` files. Always provide `.env.example`.**
+**Quy tắc: Không bao giờ cam kết các tệp `.env`. Luôn cung cấp `.env.example`.**

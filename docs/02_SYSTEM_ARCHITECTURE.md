@@ -1,8 +1,8 @@
-# SYSTEM ARCHITECTURE
+# KIẾN TRÚC HỆ THỐNG
 
-## 1. High-Level Architecture
+## 1. Kiến trúc cấp cao
 
-The system follows a **three-tier architecture** with an additional AI worker layer:
+Hệ thống tuân theo **kiến trúc ba tầng** với lớp AI worker bổ sung:
 
 ```
 ┌─────────────┐     ┌──────────────┐     ┌──────────────┐     ┌─────────────┐
@@ -15,76 +15,74 @@ The system follows a **three-tier architecture** with an additional AI worker la
                     │    Redis     │
                     └──────────────┘
 ```
+### Quyết định về kiến trúc: Monolith với các công nhân tách biệt
 
-### Architecture Decision: Monolith with Separated Workers
+**Tại sao không phải là microservice?**  
+Đây là một dự án luận án chạy trên một máy duy nhất. Các vi dịch vụ làm tăng thêm chi phí mạng, độ phức tạp của deployment và độ khó gỡ lỗi mà không mang lại lợi ích ở quy mô này. Thay vào đó, chúng tôi sử dụng mẫu **nguyên khối mô-đun** trong đó AI pipeline chạy như một quy trình riêng biệt giao tiếp qua hàng đợi Redis.
 
-**Why not microservices?**  
-This is a thesis project running on a single machine. Microservices add network overhead, deployment complexity, and debugging difficulty without benefit at this scale. Instead, we use a **modular monolith** pattern where the AI pipeline runs as a separate process communicating via Redis queues.
-
-**Why separate AI workers?**  
-AI inference is CPU/GPU intensive and must not block API request handling. The AI worker runs in its own process, consumes camera frames, runs the detection pipeline, and publishes results to Redis. The backend subscribes to these results and pushes them to connected WebSocket clients.
+**Tại sao phải tách riêng nhân viên AI?**  
+Suy luận AI chuyên sâu về CPU/GPU và không được chặn xử lý yêu cầu API. AI worker chạy trong quy trình riêng của nó, sử dụng các khung camera, chạy quy trình phát hiện và xuất bản kết quả lên Redis. backend đăng ký các kết quả này và đẩy chúng đến các máy khách WebSocket được kết nối.
 
 ---
 
-## 2. Service Responsibilities
+## 2. Trách nhiệm của Service
 
 ### 2.1 Frontend (React + Vite)
 
-| Responsibility | Details |
+| Trách nhiệm | Chi tiết |
 |---|---|
-| Live camera display | Renders MJPEG/WebSocket frame streams |
-| Alert dashboard | Real-time alert panel with severity indicators |
-| Camera management UI | Add, configure, remove cameras |
-| Person enrollment UI | Upload face images, manage known persons |
-| Event history | Searchable event log with filters |
-| Replay viewer | Play back evidence clips for events |
-| Statistics | Cards showing detection counts, alert counts, FPS |
+| Màn hình camera trực tiếp | Kết xuất luồng frame MJPEG/WebSocket |
+| Alert dashboard | Dashboard alert thời gian thực với các chỉ báo mức độ nghiêm trọng |
+| Giao diện người dùng quản lý Camera | Thêm, cấu hình, xóa camera |
+| UI đăng ký người | Tải lên hình ảnh khuôn mặt, quản lý người đã biết |
+| Lịch sử Event | Nhật ký event có thể tìm kiếm với các bộ lọc |
+| Xem lại | Phát lại clip bằng chứng cho các sự kiện |
+| Thống kê | Thẻ hiển thị số lượng phát hiện, số lượng alert, FPS |
 
 ### 2.2 Backend (FastAPI)
 
-| Responsibility | Details |
+| Trách nhiệm | Chi tiết |
 |---|---|
-| REST API | CRUD operations for cameras, events, alerts, persons |
-| WebSocket server | Push real-time alerts and frame data to frontend |
-| Event persistence | Store AI pipeline results in PostgreSQL |
-| Alert management | Create, acknowledge, resolve alerts |
-| Camera registry | Manage camera configurations |
-| Face enrollment | Process and store face embeddings |
-| Replay management | Serve evidence clips |
-| Redis pub/sub | Receive AI worker results, broadcast to WebSocket |
+| REST API | Hoạt động CRUD cho camera, sự kiện, cảnh báo, con người |
+| máy chủ WebSocket | Đẩy cảnh báo thời gian thực và dữ liệu khung tới frontend |
+| Sự kiên trì của Event | Lưu trữ kết quả AI pipeline trong PostgreSQL |
+| Quản lý Alert | Tạo, xác nhận, giải quyết cảnh báo |
+| Đăng ký Camera | Quản lý cấu hình camera |
+| Đăng ký khuôn mặt | Xử lý và lưu trữ các phần nhúng khuôn mặt |
+| Quản lý phát lại | Phục vụ clip bằng chứng |
+| Redis pub/sub | Nhận kết quả AI worker, phát tới WebSocket |
 
 ### 2.3 AI Worker
 
-| Responsibility | Details |
+| Trách nhiệm | Chi tiết |
 |---|---|
-| Camera capture | Read frames from RTSP/USB sources |
-| Detection pipeline | Run YOLO → ByteTrack → Face → Pose → Action |
-| Anomaly scoring | Evaluate rule engine on pipeline results |
-| Event publishing | Publish detections/alerts to Redis |
-| Replay buffering | Maintain circular frame buffer, save clips on trigger |
-| Frame streaming | Publish annotated frames for dashboard display |
+| Chụp Camera | Đọc khung từ nguồn RTSP/USB |
+| Pipeline phát hiện | Chạy YOLO → ByteTrack → Khuôn mặt → Tư thế → Hành động |
+| Ghi điểm bất thường | Đánh giá rule engine về kết quả Pipeline |
+| Xuất bản Event | Xuất bản các phát hiện/cảnh báo lên Redis |
+| Phát lại bộ đệm | Duy trì frame buffer tròn, lưu clip khi kích hoạt |
+| Truyền phát frame | Xuất bản các khung chú thích cho màn hình dashboard |
 
 ### 2.4 PostgreSQL
 
-| Responsibility | Details |
+| Trách nhiệm | Chi tiết |
 |---|---|
-| Persistent storage | Cameras, events, alerts, persons, face embeddings |
-| Query support | Complex queries for event history, analytics |
-| Data integrity | Foreign keys, constraints, indexes |
+| Lưu trữ liên tục | Máy ảnh, sự kiện, cảnh báo, con người, nhúng khuôn mặt |
+| Hỗ trợ truy vấn | Các truy vấn phức tạp về lịch sử, phân tích event |
+| Toàn vẹn dữ liệu | Khóa ngoại, ràng buộc, chỉ mục |
 
 ### 2.5 Redis
 
-| Responsibility | Details |
+| Trách nhiệm | Chi tiết |
 |---|---|
-| Message broker | Pub/sub between AI worker and backend |
-| Frame cache | Latest annotated frame per camera for new connections |
-| Rate limiting | Throttle event creation to prevent duplicates |
-| Session cache | WebSocket connection state |
+| Message broker | Pub/sub giữa AI worker và backend |
+| Bộ đệm khung | Khung chú thích mới nhất trên mỗi camera cho các kết nối mới |
+| Giới hạn tỷ lệ | Van tiết lưu Tạo event để chống trùng lặp |
+| Bộ đệm phiên | Trạng thái kết nối WebSocket |
 
 ---
 
-## 3. Communication Flow
-
+## 3. Luồng giao tiếp
 ```mermaid
 sequenceDiagram
     participant Camera
@@ -119,11 +117,9 @@ sequenceDiagram
     Frontend->>Backend: REST API (history, management)
     Backend->>Frontend: JSON response
 ```
-
 ---
 
-## 4. AI Pipeline Flow
-
+## 4. Lưu lượng AI Pipeline
 ```mermaid
 graph TD
     A[Camera Frame] --> B[YOLOv11 Detection]
@@ -145,26 +141,24 @@ graph TD
     O --> P[Backend receives via Redis Sub]
     P --> Q[Persist to DB + WebSocket Push]
 ```
+### Nguyên tắc thiết kế Pipeline: Conditional execution
 
-### Pipeline Design Principle: Conditional Execution
+Không phải mọi giai đoạn AI đều chạy trên mọi frame. Điều này rất quan trọng đối với hiệu suất:
 
-Not every AI stage runs on every frame. This is critical for performance:
-
-| Stage | Frequency | Rationale |
+| Sân khấu | Tần số | Cơ sở lý luận |
 |---|---|---|
-| YOLO Detection | Every frame | Must detect all persons continuously |
-| ByteTrack | Every frame | Tracking requires frame-to-frame continuity |
-| Face Recognition | Every Nth frame or on new track | Face doesn't change frame-to-frame |
-| Pose Estimation | Every frame (for tracked persons) | Needed for real-time action recognition |
-| Action Classification | Every N frames (sliding window) | Requires temporal accumulation |
-| Anomaly Scoring | On every classification result | Lightweight rule evaluation |
+| Phát hiện YOLO | Mọi frame | Phải phát hiện liên tục mọi người |
+| ByteTrack | Mọi frame | Việc theo dõi yêu cầu tính liên tục giữa các frame |
+| Face Recognition | Mọi frame thứ N hoặc trên track mới | Khuôn mặt không thay đổi từng frame |
+| Pose Estimation | Mọi frame (dành cho người được theo dõi) | Cần thiết cho action recognition thời gian thực |
+| Phân loại hành động | Mỗi N frame (sliding window) | Yêu cầu tích lũy theo thời gian |
+| Ghi điểm bất thường | Trên mọi kết quả phân loại | Đánh giá quy tắc nhẹ |
 
 ---
 
-## 5. Real-time WebSocket Architecture
+## 5. Kiến trúc WebSocket thời gian thực
 
-### 5.1 Connection Model
-
+### 5.1 Kết nối Model
 ```mermaid
 graph LR
     subgraph Frontend
@@ -187,30 +181,28 @@ graph LR
     B -->|WS frames| A
     B -->|WS alerts| A
 ```
+### 5.2 Kênh WebSocket
 
-### 5.2 WebSocket Channels
-
-| Channel | Purpose | Message Rate |
+| Kênh | Mục đích | Tỷ lệ tin nhắn |
 |---|---|---|
-| `camera:{id}:frame` | Annotated JPEG frames for live view | 15-30 FPS |
-| `alerts` | Real-time alert notifications | Event-driven |
-| `events` | Detection event stream | Throttled, ~1/sec |
-| `stats` | System statistics (FPS, counts) | Every 2 seconds |
+| `camera:{id}:frame` | Khung JPEG có chú thích để xem trực tiếp | 15-30 FPS |
+| `alerts` | Thông báo alert thời gian thực | Điều khiển Event |
+| `events` | Phát hiện luồng event | Đã điều chỉnh, ~1/giây |
+| `stats` | Thống kê hệ thống (FPS, số lượng) | Cứ sau 2 giây |
 
-### 5.3 Design Decision: MJPEG over WebSocket vs WebRTC
+### 5.3 Quyết định thiết kế: MJPEG so với WebSocket vs WebRTC
 
-**We chose MJPEG-over-WebSocket** because:
-- Simpler to implement (no STUN/TURN servers)
-- Works through firewalls and proxies
-- Sufficient quality for surveillance dashboard
-- Lower implementation complexity for thesis scope
+**Chúng tôi chọn MJPEG-over-WebSocket** vì:
+- Thực hiện đơn giản hơn (không có máy chủ STUN/TURN)
+- Hoạt động thông qua tường lửa và proxy
+- Đủ chất lượng để giám sát dashboard
+- Độ phức tạp thực hiện thấp hơn cho phạm vi luận án
 
-**Trade-off**: Higher bandwidth than WebRTC/H.264. Acceptable for LAN/single-server deployment.
+**Đánh đổi**: Băng thông cao hơn WebRTC/H.264. Có thể chấp nhận cho mạng LAN/máy chủ đơn deployment.
 
 ---
 
-## 6. Data Flow Architecture
-
+## 6. Kiến trúc luồng dữ liệu
 ```mermaid
 graph TB
     subgraph Input Layer
@@ -253,10 +245,9 @@ graph TB
     WS --> FE
     API --> FE
 ```
-
 ---
 
-## 7. Project Structure
+## 7. Cấu trúc dự án
 
 ```
 AI_Anomaly_Detection_Surveillance/
@@ -406,11 +397,9 @@ AI_Anomaly_Detection_Surveillance/
 ├── README.md
 └── Makefile                     # Common commands shortcut
 ```
-
 ---
 
-## 8. Deployment Architecture
-
+## 8. Kiến trúc Deployment
 ```mermaid
 graph TB
     subgraph Docker Compose
@@ -443,43 +432,42 @@ graph TB
     
     CAM[Cameras] --> AI1
 ```
+### Quy tắc định tuyến Nginx
 
-### Nginx Routing Rules
-
-| Path | Target | Purpose |
+| Đường dẫn | Mục tiêu | Mục đích |
 |---|---|---|
 | `/` | Frontend :5173 | Dashboard SPA |
 | `/api/*` | Backend :8000 | REST API |
-| `/ws/*` | Backend :8000 | WebSocket upgrade |
-| `/storage/*` | Static files | Replay clips, snapshots |
+| `/ws/*` | Backend :8000 | Nâng cấp WebSocket |
+| `/storage/*` | Tệp tĩnh | Phát lại clip, ảnh chụp nhanh |
 
 ---
 
-## 9. Key Architecture Decisions
+## 9. Các quyết định quan trọng về kiến trúc
 
-| Decision | Choice | Why |
+| Quyết định | Lựa chọn | Tại sao |
 |---|---|---|
-| Monolith vs Microservices | Modular monolith | Single-server thesis project, no need for service mesh |
-| Inter-process communication | Redis pub/sub | Low latency, simple, well-supported |
-| Frame transport | MJPEG over WebSocket | Simpler than WebRTC, good enough for LAN |
-| Database | PostgreSQL | Mature, supports JSON columns, good for complex queries |
-| State management | Zustand | Minimal boilerplate compared to Redux, sufficient for this scale |
-| CSS framework | Tailwind | Rapid UI development, utility-first approach |
-| AI framework | PyTorch | Required by YOLO and InsightFace, industry standard |
-| Containerization | Docker Compose | Single-command deployment, reproducible environment |
+| Monolith vs microservice | Khối nguyên khối | Đồ án luận văn một máy chủ, không cần lưới service |
+| Giao tiếp giữa các quá trình | Redis pub/sub | Độ trễ thấp, đơn giản, được hỗ trợ tốt |
+| Vận chuyển khung | MJPEG trên WebSocket | Đơn giản hơn WebRTC, đủ tốt cho mạng LAN |
+| Database | PostgreSQL | Trưởng thành, hỗ trợ các cột JSON, tốt cho các truy vấn phức tạp |
+| Quản lý nhà nước | Zustand | Bản soạn sẵn tối thiểu so với Redux, đủ cho thang đo này |
+| Khung CSS | Tailwind | Phát triển giao diện người dùng nhanh chóng, cách tiếp cận tiện ích đầu tiên |
+| Khung AI | PyTorch | Được yêu cầu bởi YOLO và InsightFace, tiêu chuẩn ngành |
+| Container hóa | Docker Compose | Lệnh đơn deployment, môi trường có thể tái tạo |
 
 ---
 
-## 10. Scalability Considerations
+## 10. Cân nhắc về khả năng mở rộng
 
-While this thesis runs on a single server, the architecture supports horizontal scaling:
+Trong khi luận án này chạy trên một máy chủ duy nhất, kiến trúc hỗ trợ chia tỷ lệ theo chiều ngang:
 
-| Component | Scaling Strategy |
+| Thành phần | Chiến lược mở rộng quy mô |
 |---|---|
-| AI Workers | Run multiple worker processes (one per camera) |
-| Backend | Stateless FastAPI — can run multiple instances behind load balancer |
-| Redis | Already external — supports clustering if needed |
-| PostgreSQL | Read replicas for query-heavy workloads |
-| Frontend | Static files — CDN-deployable |
+| Công nhân AI | Chạy nhiều quy trình worker (một quy trình cho mỗi camera) |
+| Backend | FastAPI không trạng thái — có thể chạy nhiều phiên bản phía sau bộ cân bằng tải |
+| Redis | Đã ở bên ngoài — hỗ trợ phân cụm nếu cần |
+| PostgreSQL | Đọc bản sao cho khối lượng công việc nặng về truy vấn |
+| Frontend | Tệp tĩnh - CDN-có thể triển khai |
 
-**For thesis scope**: A single instance of each service is sufficient. The architecture is designed so that scaling is *possible* without redesigning the system.
+**Đối với phạm vi luận án**: Một phiên bản duy nhất của mỗi service là đủ. Kiến trúc được thiết kế sao cho có thể *có thể* mở rộng quy mô mà không cần thiết kế lại hệ thống.

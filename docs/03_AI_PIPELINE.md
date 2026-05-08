@@ -1,16 +1,15 @@
 # AI PIPELINE
 
-## 1. Pipeline Overview
+## 1. Tổng quan về Pipeline
 
-The AI pipeline is the core intelligence layer. It processes raw camera frames through a sequence of AI models and rule engines to produce structured detection events and anomaly alerts.
+AI pipeline là lớp thông minh cốt lõi. Nó xử lý các camera frame thô thông qua một chuỗi các mô hình AI và công cụ quy tắc để tạo ra các sự kiện phát hiện có cấu trúc và cảnh báo bất thường.
 
-### Design Philosophy
+### Triết lý thiết kế
 
-- **Modular stages**: Each AI stage is an independent module with a defined interface. You can swap YOLOv11 for YOLOv12 without touching the tracker.
-- **Conditional execution**: Not every stage runs on every frame. Face recognition only runs when a new track appears or at intervals.
-- **Fail-safe**: If one stage fails (e.g., face recognition timeout), downstream stages receive partial data and degrade gracefully.
-- **Shared state**: Pipeline state (tracks, identities, pose history) is maintained in-memory per camera worker.
-
+- **Các giai đoạn mô-đun**: Mỗi giai đoạn AI là một mô-đun độc lập với giao diện xác định. Bạn có thể trao đổi YOLOv11 lấy YOLOv12 mà không cần chạm vào tracker.
+- **Conditional execution**: Không phải mọi giai đoạn đều chạy trên mọi frame. Face recognition chỉ chạy khi track mới xuất hiện hoặc theo từng khoảng thời gian.
+- **Fail-safe**: Nếu một giai đoạn bị lỗi (ví dụ: hết thời gian chờ face recognition), các giai đoạn xuôi dòng sẽ nhận được một phần dữ liệu và giảm dần.
+- **Trạng thái chia sẻ**: Trạng thái quy trình (đường đi, danh tính, lịch sử tư thế) được duy trì trong bộ nhớ trên mỗi camera worker.
 ```mermaid
 graph LR
     A[Raw Frame] --> B[YOLO Detection]
@@ -22,25 +21,23 @@ graph LR
     F --> G
     G --> H[Event/Alert Output]
 ```
-
 ---
 
-## 2. Stage 1 — Person Detection (YOLOv11)
+## 2. Giai đoạn 1 - Phát hiện người (YOLOv11)
 
-### Purpose
-Detect all persons in the camera frame with bounding boxes and confidence scores.
+### Mục đích
+Phát hiện tất cả những người trong camera frame bằng các bounding box và confidence score.
 
 ### Model
-- **YOLOv11n** (nano) for speed, or **YOLOv11s** (small) for accuracy
-- Pre-trained on COCO dataset (class 0 = person)
-- Filter to class `person` only — we ignore other COCO classes
+- **YOLOv11n** (nano) cho tốc độ hoặc **YOLOv11s** (nhỏ) cho độ chính xác
+- Được đào tạo trước về tập dữ liệu COCO (lớp 0 = người)
+- Chỉ lọc đến lớp `person` - chúng tôi bỏ qua các lớp COCO khác
 
-### Input
+### Đầu vào
 ```python
 frame: np.ndarray  # BGR image, shape (H, W, 3)
 ```
-
-### Output
+### Đầu ra
 ```python
 @dataclass
 class Detection:
@@ -48,20 +45,18 @@ class Detection:
     confidence: float                          # 0.0 - 1.0
     class_id: int                              # 0 = person
 ```
+### Cấu hình
 
-### Configuration
-
-| Parameter | Default | Description |
+| Tham số | Mặc định | Mô tả |
 |---|---|---|
-| `model_size` | `yolov11n` | Model variant (n/s/m) |
-| `confidence_threshold` | `0.5` | Minimum detection confidence |
-| `iou_threshold` | `0.45` | NMS IoU threshold |
-| `input_size` | `640` | Model input resolution |
-| `device` | `cuda:0` | Inference device |
-| `half_precision` | `True` | FP16 inference for speed |
+| `model_size` | `yolov11n` | Biến thể Model (n/s/m) |
+| `confidence_threshold` | `0.5` | Confidence phát hiện tối thiểu |
+| `iou_threshold` | `0.45` | Ngưỡng NMS IoU |
+| `input_size` | `640` | Độ phân giải đầu vào Model |
+| `device` | `cuda:0` | Thiết bị suy luận |
+| `half_precision` | `True` | Suy luận FP16 về tốc độ |
 
-### Implementation Notes
-
+### Ghi chú thực hiện
 ```python
 class YOLODetector:
     def __init__(self, model_path: str, conf_thresh: float = 0.5, device: str = "cuda:0"):
@@ -74,41 +69,39 @@ class YOLODetector:
         # Parse results into Detection objects
         ...
 ```
+### Mục tiêu hiệu suất
+- ≥25 FPS trên NVIDIA GPU với FP16
+- ≥10 FPS trên CPU (dự phòng)
 
-### Performance Target
-- ≥25 FPS on NVIDIA GPU with FP16
-- ≥10 FPS on CPU (fallback)
+### Nguy hiểm Object Detection (TÙY CHỌN)
 
-### Dangerous Object Detection (OPTIONAL)
+Ngoài con người, YOLO có thể phát hiện các vật thể nguy hiểm từ COCO:
+- dao (lớp 43)
+- Gậy bóng chày (lớp 34)
+- kéo (lớp 76)
 
-In addition to persons, YOLO can detect dangerous objects from COCO:
-- knife (class 43)
-- baseball bat (class 34)
-- scissors (class 76)
-
-Filter these classes alongside persons for weapon detection.
+Lọc các lớp này cùng với những người để phát hiện vũ khí.
 
 ---
 
-## 3. Stage 2 — Multi-Object Tracking (ByteTrack)
+## 3. Giai đoạn 2 — Multi-Object Tracking (ByteTrack)
 
-### Purpose
-Assign persistent track IDs to detected persons across frames. Without tracking, each frame's detections are independent — we cannot know if "person in frame 1" is "person in frame 2".
+### Mục đích
+Chỉ định ID track liên tục cho những người được phát hiện trên các khung. Nếu không theo dõi, việc phát hiện mỗi frame sẽ độc lập — chúng tôi không thể biết liệu "người trong khung 1" có phải là "người trong khung 2" hay không.
 
-### Algorithm: ByteTrack
+### Thuật toán: ByteTrack
 
-**Why ByteTrack over DeepSORT?**
-- ByteTrack uses detection confidence for association, no appearance features needed
-- Faster (no per-detection feature extraction)
-- Better performance on crowded scenes
-- Simpler to implement and maintain
+**Tại sao ByteTrack thay vì DeepSORT?**
+- ByteTrack sử dụng confidence phát hiện để liên kết, không cần tính năng ngoại hình
+- Nhanh hơn (không trích xuất tính năng theo phát hiện)
+- Hiệu suất tốt hơn ở những cảnh đông người
+- Đơn giản hơn để thực hiện và duy trì
 
-### Input
+### Đầu vào
 ```python
 detections: list[Detection]  # From YOLO
 ```
-
-### Output
+### Đầu ra
 ```python
 @dataclass
 class Track:
@@ -122,18 +115,16 @@ class Track:
     velocity: tuple[float, float]              # Estimated pixel velocity (vx, vy)
     trajectory: list[tuple[float, float]]      # Center point history (last N frames)
 ```
+### Cấu hình
 
-### Configuration
-
-| Parameter | Default | Description |
+| Tham số | Mặc định | Mô tả |
 |---|---|---|
-| `track_thresh` | `0.5` | Threshold for first association |
-| `track_buffer` | `30` | Frames to keep lost tracks |
-| `match_thresh` | `0.8` | IoU threshold for matching |
-| `max_trajectory_len` | `50` | Max trajectory history points |
+| `track_thresh` | `0.5` | Ngưỡng liên kết đầu tiên |
+| `track_buffer` | `30` | Khung để giữ dấu vết bị mất |
+| `match_thresh` | `0.8` | Ngưỡng khớp IoU |
+| `max_trajectory_len` | `50` | Điểm lịch sử quỹ đạo tối đa |
 
-### Track Lifecycle
-
+### Vòng đời của Track
 ```mermaid
 stateDiagram-v2
     [*] --> Tentative : New detection
@@ -145,9 +136,7 @@ stateDiagram-v2
     Lost --> Deleted : time_since_update > buffer
     Deleted --> [*]
 ```
-
-### Speed Calculation
-
+### Tính tốc độ
 ```python
 # Pixel velocity per frame
 velocity = (current_center - previous_center) / dt
@@ -155,44 +144,42 @@ velocity = (current_center - previous_center) / dt
 # Approximate real-world speed requires camera calibration
 # For thesis: use pixel velocity as relative speed indicator
 ```
-
 ---
 
-## 4. Stage 3 — Face Recognition (InsightFace)
+## 4. Giai đoạn 3 — Face Recognition (InsightFace)
 
-### Purpose
-For each tracked person, detect their face and determine if they are a known (enrolled) or unknown person.
+### Mục đích
+Đối với mỗi người được theo dõi, hãy face detection của họ và xác định xem họ là người đã biết (đã đăng ký) hay chưa biết.
 
-### Sub-stages
+### Giai đoạn phụ
 
-#### 4.1 Face Detection (RetinaFace)
-- Crop person bounding box from frame
-- Run RetinaFace on cropped region
-- Extract face bounding box + 5 landmark points
+#### 4.1 Nhận diện khuôn mặt (RetinaFace)
+- Cắt người bounding box khỏi khung
+- Chạy RetinaFace trên vùng bị cắt
+- Trích xuất mặt bounding box + 5 điểm mốc
 
-#### 4.2 Face Quality Filter
-Before running recognition, filter out low-quality faces:
-- **Size**: Face bbox must be ≥ 40x40 pixels
-- **Blur**: Laplacian variance < threshold → skip
-- **Angle**: Face landmarks indicate excessive yaw/pitch → skip
+#### 4.2 Bộ lọc chất lượng khuôn mặt
+Trước khi chạy nhận dạng, hãy lọc ra những khuôn mặt có chất lượng thấp:
+- **Kích thước**: Face bbox phải ≥ 40x40 pixel
+- **Mờ**: Phương sai Laplacian < ngưỡng → bỏ qua
+- **Góc**: Các mốc trên khuôn mặt biểu thị độ lệch/độ cao quá mức → bỏ qua
 
 #### 4.3 Face Embedding (ArcFace)
-- Align face using 5 landmarks
-- Generate 512-dimensional embedding vector
-- Normalize to unit vector
+- Căn chỉnh khuôn mặt bằng 5 điểm mốc
+- Tạo vectơ nhúng 512 chiều
+- Chuẩn hóa thành vector đơn vị
 
-#### 4.4 Identity Matching
-- Compare embedding against enrolled person database
-- Use cosine similarity
-- Threshold: similarity ≥ 0.5 → match, else unknown
+#### 4.4 So khớp danh tính
+- So sánh việc nhúng với người đã đăng ký database
+- Sử dụng cosine similarity
+- Ngưỡng: độ tương đồng ≥ 0,5 → trùng khớp, còn lại chưa xác định
 
-### Input
+### Đầu vào
 ```python
 frame: np.ndarray           # Full frame
 tracks: list[Track]         # Tracked persons with bboxes
 ```
-
-### Output
+### Đầu ra
 ```python
 @dataclass
 class FaceResult:
@@ -204,20 +191,18 @@ class FaceResult:
     similarity: float               # Cosine similarity score
     is_known: bool                  # True if matched to enrolled person
 ```
+### Chiến lược thực thi
 
-### Execution Strategy
+Face recognition đắt tiền. Nó KHÔNG nên chạy trên mọi frame cho mọi track.
 
-Face recognition is expensive. It should NOT run on every frame for every track.
-
-| Trigger | Action |
+| Kích hoạt | Hành động |
 |---|---|
-| New track appears | Run face recognition immediately |
-| Track already identified | Skip for 30 frames, then re-verify |
-| Track lost and re-confirmed | Run recognition again |
-| Identity confidence < 0.6 | Re-run more frequently (every 10 frames) |
+| track mới xuất hiện | Chạy ngay face recognition |
+| Track đã được xác định | Bỏ qua 30 frame rồi xác minh lại |
+| Track bị mất và được xác nhận lại | Chạy lại nhận dạng |
+| Confidence nhận dạng < 0,6 | Chạy lại thường xuyên hơn (cứ sau 10 frame) |
 
-### Face Enrollment Flow
-
+### Luồng đăng ký khuôn mặt
 ```mermaid
 sequenceDiagram
     participant User
@@ -231,19 +216,17 @@ sequenceDiagram
     API->>DB: Store person + embeddings
     API-->>User: 201 Created
 ```
+### Người đã đăng ký Database Schema
 
-### Enrolled Person Database Schema
+Mỗi người có thể có nhiều khuôn mặt nhúng (góc độ, ánh sáng khác nhau):
 
-Each person can have multiple face embeddings (different angles, lighting):
 ```
 person_id: 1
 person_name: "Nguyen Van A"
 embeddings: [emb1, emb2, emb3]  # Average or store all
 role: "employee"
 ```
-
-### Matching Algorithm
-
+### Thuật toán so khớp
 ```python
 def match_face(embedding: np.ndarray, enrolled: list[PersonEmbedding]) -> FaceResult:
     best_match = None
@@ -260,26 +243,24 @@ def match_face(embedding: np.ndarray, enrolled: list[PersonEmbedding]) -> FaceRe
     else:
         return FaceResult(person_id=None, is_known=False, ...)
 ```
-
 ---
 
-## 5. Stage 4 — Pose Estimation (MediaPipe)
+## 5. Giai đoạn 4 — Pose Estimation (MediaPipe)
 
-### Purpose
-Extract body skeleton keypoints for each tracked person. These keypoints feed into the action recognition model.
+### Mục đích
+Trích xuất các điểm chính của bộ xương cơ thể cho mỗi người được theo dõi. Các điểm chính này được đưa vào action recognition model.
 
 ### Model
 - **MediaPipe Pose** (BlazePose)
-- 33 keypoints per person
-- Includes visibility confidence per keypoint
+- 33 điểm chính mỗi người
+- Bao gồm confidence về khả năng hiển thị trên mỗi điểm chính
 
-### Input
+### Đầu vào
 ```python
 frame: np.ndarray       # Full frame
 tracks: list[Track]     # Person bounding boxes
 ```
-
-### Output
+### Đầu ra
 ```python
 @dataclass
 class PoseResult:
@@ -287,33 +268,31 @@ class PoseResult:
     keypoints: np.ndarray           # Shape (33, 3) — x, y, visibility
     normalized_keypoints: np.ndarray # Shape (33, 3) — normalized to [0,1]
 ```
+### Các điểm chính của Action Recognition
 
-### Key Keypoints for Action Recognition
-
-| Index | Keypoint | Use |
+| Chỉ mục | Điểm chính | Sử dụng |
 |---|---|---|
-| 0 | Nose | Head position |
-| 11-12 | Shoulders | Upper body orientation |
-| 13-14 | Elbows | Arm movement |
-| 15-16 | Wrists | Punch/strike detection |
-| 23-24 | Hips | Fall detection |
-| 25-26 | Knees | Running/walking gait |
-| 27-28 | Ankles | Movement speed |
+| 0 | Mũi | Vị trí đầu |
+| 12-11 | Vai | Định hướng phần trên cơ thể |
+| 13-14 | Khuỷu tay | Chuyển động của cánh tay |
+| 15-16 | Cổ tay | Phát hiện cú đấm/tấn công |
+| 23-24 | Hông | Phát hiện mùa thu |
+| 25-26 | Đầu gối | Dáng đi chạy/đi bộ |
+| 27-28 | Mắt cá chân | Tốc độ di chuyển |
 
-### Performance Note
-MediaPipe is designed for single-person pose estimation. For multi-person:
-- Crop each tracked person and run MediaPipe per-crop
-- Limit to top 4-5 tracked persons per frame to maintain FPS
+### Ghi chú về hiệu suất
+MediaPipe được thiết kế dành cho pose estimation dành cho một người. Dành cho nhiều người:
+- Cắt từng người được theo dõi và chạy MediaPipe mỗi vụ
+- Giới hạn ở 4-5 người được theo dõi hàng đầu trên mỗi frame để duy trì FPS
 
 ---
 
-## 6. Stage 5 — Action Recognition (CNN + LSTM)
+## 6. Giai đoạn 5 — Action Recognition (CNN + LSTM)
 
-### Purpose
-Classify what action each tracked person is performing based on temporal pose sequences.
+### Mục đích
+Phân loại hành động mà mỗi người được theo dõi đang thực hiện dựa trên trình tự tư thế tạm thời.
 
-### Architecture
-
+### Ngành kiến ​​​​trúc
 ```mermaid
 graph LR
     A[Pose Sequence 30 frames] --> B[Feature Extraction CNN]
@@ -321,23 +300,21 @@ graph LR
     C --> D[Softmax Classifier]
     D --> E[Action Class + Confidence]
 ```
+### Lớp hành động
 
-### Action Classes
-
-| Class | Label | Description |
+| Lớp | Nhãn | Mô tả |
 |---|---|---|
-| 0 | `walking` | Normal walking |
-| 1 | `running` | Fast movement |
-| 2 | `fighting` | Aggressive physical contact |
-| 3 | `falling` | Person falling to ground |
+| 0 | `walking` | Đi bộ bình thường |
+| 1 | `running` | Chuyển động nhanh |
+| 2 | `fighting` | Tiếp xúc vật lý hung hãn |
+| 3 | `falling` | Người rơi xuống đất |
 
-### Input
+### Đầu vào
 ```python
 pose_sequence: np.ndarray  # Shape (T, 33, 3) — T frames of keypoints
 # T = 30 frames (1 second at 30 FPS)
 ```
-
-### Output
+### Đầu ra
 ```python
 @dataclass
 class ActionResult:
@@ -346,9 +323,7 @@ class ActionResult:
     confidence: float        # 0.0 - 1.0
     pose_sequence_length: int
 ```
-
-### Model Architecture
-
+### Kiến trúc Model
 ```python
 class ActionRecognitionModel(nn.Module):
     def __init__(self, input_size=99, hidden_size=128, num_classes=4):
@@ -376,17 +351,15 @@ class ActionRecognitionModel(nn.Module):
         out = self.classifier(hn[-1])
         return out
 ```
+### Dữ liệu đào tạo
 
-### Training Data
-
-| Dataset | Classes | Use |
+| Bộ dữ liệu | Lớp học | Sử dụng |
 |---|---|---|
-| NTU RGB+D | fight, fall | Primary action dataset |
-| UCF Crime | fight | Supplementary |
-| Custom webcam recordings | walking, running | Capture in thesis environment |
+| NTU RGB+D | đánh nhau, ngã | Tập dữ liệu hành động chính |
+| Tội phạm UCF | chiến đấu | Bổ sung |
+| Bản ghi webcam tùy chỉnh | đi bộ, chạy | Chụp trong môi trường luận án |
 
-### Sliding Window Inference
-
+### Suy luận Sliding Window
 ```python
 class ActionClassifier:
     def __init__(self, model, window_size=30, stride=10):
@@ -409,36 +382,34 @@ class ActionClassifier:
         
         return None  # Not enough frames yet
 ```
-
 ---
 
-## 7. Stage 6 — Anomaly Scoring Engine
+## 7. Giai đoạn 6 - Công cụ tính điểm bất thường
 
-### Purpose
-Combine outputs from all AI stages into a unified anomaly score that determines if an alert should be triggered.
+### Mục đích
+Kết hợp đầu ra từ tất cả các giai đoạn AI thành một điểm bất thường thống nhất để xác định xem có nên kích hoạt alert hay không.
 
-### Design: Rule-Based + Score Fusion
+### Thiết kế: Dựa trên quy tắc + Kết hợp điểm
 
-We use a rule-based approach rather than a learned anomaly detector because:
-1. Interpretable — can explain *why* an alert triggered
-2. Tunable — thresholds can be adjusted without retraining
-3. Sufficient for thesis scope
+Chúng tôi sử dụng cách tiếp cận dựa trên quy tắc thay vì trình anomaly detection đã học được vì:
+1. Có thể giải thích được - có thể giải thích *tại sao* alert được kích hoạt
+2. Có thể điều chỉnh - các ngưỡng có thể được điều chỉnh mà không cần đào tạo lại
+3. Đủ phạm vi luận văn
 
-### Anomaly Rules
+### Quy tắc bất thường
 
-| Rule ID | Condition | Base Score | Severity |
+| ID quy tắc | Tình trạng | Điểm cơ bản | Mức độ nghiêm trọng |
 |---|---|---|---|
-| `R001` | Unknown person detected | 40 | `medium` |
-| `R002` | Fighting action, confidence > 0.7 | 80 | `critical` |
-| `R003` | Person falling, confidence > 0.7 | 70 | `high` |
-| `R004` | Running in restricted zone | 50 | `medium` |
-| `R005` | Unknown person + night time (22:00-06:00) | 60 | `high` |
-| `R006` | Multiple unknown persons (≥3) | 70 | `high` |
-| `R007` | Loitering (same area > 5 min) | 30 | `low` |
-| `R008` | Dangerous object detected | 90 | `critical` |
+| `R001` | Đã phát hiện người lạ | 40 | `medium` |
+| `R002` | Hành động chiến đấu, sự tự tin > 0,7 | 80 | `critical` |
+| `R003` | Người bị ngã, confidence > 0,7 | 70 | `high` |
+| `R004` | Chạy trong vùng cấm | 50 | `medium` |
+| `R005` | Người vô danh + thời gian ban đêm (22:00-06:00) | 60 | `high` |
+| `R006` | Nhiều người chưa biết ( ≥3) | 70 | `high` |
+| `R007` | Lảng vảng (cùng khu vực > 5 phút) | 30 | `low` |
+| `R008` | Phát hiện vật thể nguy hiểm | 90 | `critical` |
 
-### Score Calculation
-
+### Tính điểm
 ```python
 class AnomalyEngine:
     def evaluate(self, context: PipelineContext) -> AnomalyResult:
@@ -471,11 +442,9 @@ class AnomalyEngine:
         if score >= 10: return "low"
         return "none"
 ```
-
 ### Temporal Smoothing
 
-To avoid alert flicker (alert → no alert → alert within seconds):
-
+Để tránh nhấp nháy alert (alert → không có alert → alert trong vài giây):
 ```python
 class TemporalSmoother:
     """Maintain anomaly state for each track across frames."""
@@ -496,25 +465,23 @@ class TemporalSmoother:
         self.states[track_id] = smoothed
         return smoothed
 ```
+### Giảm dương sai
 
-### False Positive Reduction
-
-| Strategy | Description |
+| Chiến lược | Mô tả |
 |---|---|
-| Minimum confirmation frames | Anomaly must persist for ≥5 consecutive frames |
-| Cooldown period | Same anomaly type + track → suppress for 30 seconds |
-| Confidence weighting | Low-confidence detections reduce final score |
-| Zone awareness | Some rules only apply in specific camera zones |
+| Khung xác nhận tối thiểu | Sự bất thường phải tồn tại trong ≥5 frame liên tiếp |
+| Thời gian hồi chiêu | Cùng loại dị thường + track → chặn trong 30 giây |
+| Trọng số niềm tin | Phát hiện confidence thấp làm giảm điểm cuối cùng |
+| Nhận thức về khu vực | Một số quy tắc chỉ áp dụng ở các vùng camera cụ thể |
 
 ---
 
-## 8. Replay Buffering
+## 8. Phát lại bộ đệm
 
-### Purpose
-When an anomaly is detected, save a video clip containing the event context (before + during + after).
+### Mục đích
+Khi phát hiện sự bất thường, hãy lưu video clip chứa bối cảnh event (trước + trong + sau).
 
-### Design: Circular Frame Buffer
-
+### Thiết kế: Frame Buffer hình tròn
 ```python
 class ReplayBuffer:
     def __init__(self, buffer_seconds=30, fps=15):
@@ -532,9 +499,7 @@ class ReplayBuffer:
         ...
         return output_path
 ```
-
-### Clip Metadata
-
+### Siêu dữ liệu clip
 ```python
 @dataclass
 class ReplayClip:
@@ -548,26 +513,24 @@ class ReplayClip:
     file_size_bytes: int
     thumbnail_path: str
 ```
+### Chiến lược lưu trữ
 
-### Storage Strategy
-
-| Setting | Value | Rationale |
+| Cài đặt | Giá trị | Cơ sở lý luận |
 |---|---|---|
-| Buffer size | 30 seconds | Captures context before event |
-| Pre-event clip | 10 seconds | Shows what happened before |
-| Post-event clip | 5 seconds | Shows aftermath |
-| Clip format | MP4 (H.264) | Universal playback |
-| Clip resolution | Same as detection input | No additional scaling |
-| Retention | 7 days | Auto-delete old clips via cron |
-| Max storage | 10 GB | Configurable limit |
+| Kích thước bộ đệm | 30 giây | Chụp bối cảnh trước event |
+| Clip trước event | 10 giây | Cho thấy những gì đã xảy ra trước đây |
+| Clip hậu event | 5 giây | Hiển thị hậu quả |
+| Định dạng clip | MP4 (H.264) | Phát lại toàn cầu |
+| Độ phân giải clip | Tương tự như đầu vào phát hiện | Không cần chia tỷ lệ bổ sung |
+| Giữ chân | 7 ngày | Tự động xóa clip cũ qua cron |
+| Dung lượng lưu trữ tối đa | 10 GB | Giới hạn cấu hình |
 
 ---
 
 ## 9. Pipeline Orchestrator
 
-### Purpose
-Coordinate all pipeline stages for each camera, managing frame flow, conditional execution, and result aggregation.
-
+### Mục đích
+Điều phối tất cả các giai đoạn quy trình cho từng camera, quản lý luồng khung, conditional execution và tổng hợp kết quả.
 ```python
 class PipelineOrchestrator:
     def __init__(self, camera_id: int):
@@ -639,38 +602,37 @@ class PipelineOrchestrator:
         
         return PipelineResult(tracks, face_results, action_results, anomaly)
 ```
-
 ---
 
-## 10. Optimization Strategies
+## 10. Chiến lược tối ưu hóa
 
-### 10.1 GPU Optimization
+### 10.1 Tối ưu hóa GPU
 
-| Strategy | Impact | Implementation |
+| Chiến lược | Tác động | Thực hiện |
 |---|---|---|
-| FP16 inference | ~2x speed for YOLO | `model.half()` |
-| Batch inference | Better GPU utilization | Batch multiple crops for face/pose |
-| CUDA streams | Overlap compute and data transfer | PyTorch CUDA streams |
-| TensorRT export | 3-5x speed for YOLO | `model.export(format='engine')` (OPTIONAL) |
+| Suy luận FP16 | ~Tốc độ gấp 2 lần cho YOLO | `model.half()` |
+| Suy luận hàng loạt | Sử dụng GPU tốt hơn | Cắt nhiều loại cho khuôn mặt/tư thế |
+| Luồng CUDA | Tính toán chồng chéo và truyền dữ liệu | Luồng PyTorch CUDA |
+| Xuất khẩu TensorRT | Tốc độ 3-5x cho YOLO | `model.export(format='engine')` (TÙY CHỌN) |
 
-### 10.2 CPU Optimization
+### 10.2 Tối ưu hóa CPU
 
-| Strategy | Impact | Implementation |
+| Chiến lược | Tác động | Thực hiện |
 |---|---|---|
-| Frame skipping | Proportional FPS gain | Process every Nth frame |
-| Resolution scaling | Quadratic speed gain | Resize to 640px before detection |
-| ROI processing | Skip empty regions | Only run face/pose on person crops |
+| Frame skipping | Tăng FPS theo tỷ lệ | Xử lý mọi frame thứ N |
+| Chia tỷ lệ độ phân giải | Tăng tốc độ bậc hai | Thay đổi kích thước thành 640px trước khi phát hiện |
+| Xử lý ROI | Bỏ qua các vùng trống | Chỉ chạy mặt/tạo dáng trên người |
 
-### 10.3 Memory Optimization
+### 10.3 Tối ưu hóa bộ nhớ
 
-| Strategy | Impact | Implementation |
+| Chiến lược | Tác động | Thực hiện |
 |---|---|---|
-| Frame buffer compression | ~5x memory reduction | Store JPEG-compressed frames in replay buffer |
-| Tracking cleanup | Prevent memory leak | Delete state for deleted tracks |
-| Pose buffer limit | Bounded memory | `deque(maxlen=30)` per track |
-| Periodic GC | Prevent fragmentation | `gc.collect()` every 1000 frames |
+| Nén Frame buffer | ~Giảm bộ nhớ 5x | Lưu trữ các khung nén JPEG trong replay buffer |
+| Dọn dẹp theo dõi | Ngăn chặn rò rỉ bộ nhớ | Xóa trạng thái cho các bản nhạc đã xóa |
+| Đặt giới hạn bộ đệm | Bộ nhớ bị giới hạn | `deque(maxlen=30)` mỗi track |
+| GC định kỳ | Ngăn chặn sự phân mảnh | `gc.collect()` cứ sau 1000 frame |
 
-### 10.4 Pipeline Optimization Summary
+### 10.4 Tóm tắt tối ưu hóa Pipeline
 
 ```
 Target: ≥15 FPS per camera on NVIDIA GPU

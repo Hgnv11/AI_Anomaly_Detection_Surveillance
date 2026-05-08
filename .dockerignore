@@ -1,0 +1,15 @@
+.git
+.env
+*.db
+*.log
+__pycache__/
+.pytest_cache/
+.venv/
+venv/
+node_modules/
+dist/
+storage/clips/*
+storage/snapshots/*
+datasets/faces/*
+datasets/actions/*
+ai/models/*

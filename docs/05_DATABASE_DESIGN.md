@@ -1,7 +1,6 @@
-# DATABASE DESIGN
+# THIẾT KẾ DATABASE
 
-## 1. Entity-Relationship Diagram
-
+## 1. Sơ đồ mối quan hệ thực thể
 ```mermaid
 erDiagram
     CAMERAS ||--o{ EVENTS : generates
@@ -97,15 +96,13 @@ erDiagram
         float action_confidence
     }
 ```
-
 ---
 
-## 2. Table Definitions
+## 2. Định nghĩa bảng
 
-### 2.1 cameras
+### máy ảnh 2.1
 
-Stores camera source configuration and status.
-
+Lưu trữ cấu hình và trạng thái nguồn camera.
 ```sql
 CREATE TABLE cameras (
     id              SERIAL PRIMARY KEY,
@@ -125,8 +122,7 @@ CREATE TABLE cameras (
 CREATE INDEX idx_cameras_status ON cameras(status);
 CREATE INDEX idx_cameras_active ON cameras(is_active);
 ```
-
-**Config JSON structure:**
+**Cấu trúc JSON cấu hình:**
 ```json
 {
   "resolution": [1280, 720],
@@ -141,11 +137,9 @@ CREATE INDEX idx_cameras_active ON cameras(is_active);
   ]
 }
 ```
+### 2.2 sự kiện
 
-### 2.2 events
-
-Stores all detection and anomaly events from the AI pipeline.
-
+Lưu trữ tất cả các sự kiện phát hiện và bất thường từ AI pipeline.
 ```sql
 CREATE TABLE events (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -167,14 +161,12 @@ CREATE INDEX idx_events_timestamp ON events(timestamp DESC);
 CREATE INDEX idx_events_camera_timestamp ON events(camera_id, timestamp DESC);
 CREATE INDEX idx_events_anomaly_score ON events(anomaly_score) WHERE anomaly_score > 0;
 ```
+**Tại sao JSONB lại dành cho `data`?**  
+Dữ liệu Event thay đổi đáng kể theo loại event. schema cứng nhắc sẽ yêu cầu nhiều cột có thể rỗng hoặc các bảng riêng biệt cho mỗi loại. JSONB cung cấp tính linh hoạt trong khi vẫn hỗ trợ các truy vấn được lập chỉ mục trên các khóa cụ thể.
 
-**Why JSONB for `data`?**  
-Event data varies significantly by event type. A rigid schema would require many nullable columns or separate tables per type. JSONB provides flexibility while still supporting indexed queries on specific keys.
+### 2.3 cảnh báo
 
-### 2.3 alerts
-
-Alerts represent events that require operator attention. They have their own lifecycle.
-
+Cảnh báo thể hiện các sự kiện đòi hỏi sự chú ý của người vận hành. Họ có vòng đời riêng của họ.
 ```sql
 CREATE TABLE alerts (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -201,11 +193,9 @@ CREATE INDEX idx_alerts_camera_id ON alerts(camera_id);
 CREATE INDEX idx_alerts_created_at ON alerts(created_at DESC);
 CREATE INDEX idx_alerts_active ON alerts(status, severity) WHERE status = 'active';
 ```
+### 2,4 người
 
-### 2.4 persons
-
-Enrolled known persons for face recognition.
-
+Những người được biết đã đăng ký face recognition.
 ```sql
 CREATE TABLE persons (
     id              SERIAL PRIMARY KEY,
@@ -223,11 +213,9 @@ CREATE INDEX idx_persons_role ON persons(role);
 CREATE INDEX idx_persons_status ON persons(status);
 CREATE INDEX idx_persons_name ON persons(name);
 ```
+### 2.5 khuôn mặt_nhúng
 
-### 2.5 face_embeddings
-
-Stores face embedding vectors for each enrolled person. Multiple embeddings per person support different angles/lighting.
-
+Lưu trữ vectơ face embedding cho mỗi người đã đăng ký. Nhiều phần nhúng cho mỗi người hỗ trợ các góc/ánh sáng khác nhau.
 ```sql
 CREATE TABLE face_embeddings (
     id                  SERIAL PRIMARY KEY,
@@ -241,14 +229,13 @@ CREATE TABLE face_embeddings (
 -- Indexes
 CREATE INDEX idx_face_embeddings_person_id ON face_embeddings(person_id);
 ```
+**Tại sao BYTEA thay vì ARRAY?**  
+- Dung lượng lưu trữ nhỏ gọn hơn (2048 byte so với chi phí JSON/mảng)
+- Đọc/ghi dữ liệu nhúng nhị phân nhanh hơn
+- Deserialized trong mã ứng dụng: `np.frombuffer(row.embedding, dtype=np.float32)`
 
-**Why BYTEA instead of ARRAY?**  
-- More compact storage (2048 bytes vs JSON/array overhead)
-- Faster read/write for binary embedding data
-- Deserialized in application code: `np.frombuffer(row.embedding, dtype=np.float32)`
-
-**Alternative (OPTIONAL): pgvector extension**  
-For large-scale deployments, `pgvector` supports native vector similarity search:
+**Thay thế (TÙY CHỌN): tiện ích mở rộng pgvector**  
+Để triển khai quy mô lớn, `pgvector` hỗ trợ tìm kiếm tương tự vectơ gốc:
 ```sql
 -- With pgvector extension
 CREATE TABLE face_embeddings (
@@ -257,12 +244,11 @@ CREATE TABLE face_embeddings (
 );
 CREATE INDEX ON face_embeddings USING ivfflat (embedding vector_cosine_ops);
 ```
-For thesis scope, in-memory matching is sufficient.
+Đối với phạm vi luận án, việc so khớp trong bộ nhớ là đủ.
 
 ### 2.6 replay_clips
 
-Metadata for saved video clips.
-
+Siêu dữ liệu cho các video clip đã lưu.
 ```sql
 CREATE TABLE replay_clips (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -282,11 +268,9 @@ CREATE INDEX idx_replay_clips_alert_id ON replay_clips(alert_id);
 CREATE INDEX idx_replay_clips_camera_id ON replay_clips(camera_id);
 CREATE INDEX idx_replay_clips_created_at ON replay_clips(created_at DESC);
 ```
+### 2,7 sự kiện_persons (Bảng nối)
 
-### 2.7 event_persons (Junction Table)
-
-Links events to the persons involved.
-
+Liên kết các sự kiện với những người liên quan.
 ```sql
 CREATE TABLE event_persons (
     id                  SERIAL PRIMARY KEY,
@@ -304,26 +288,24 @@ CREATE TABLE event_persons (
 CREATE INDEX idx_event_persons_event_id ON event_persons(event_id);
 CREATE INDEX idx_event_persons_person_id ON event_persons(person_id);
 ```
-
 ---
 
-## 3. Relationships Summary
+## 3. Tóm tắt các mối quan hệ
 
-| Relationship | Type | Description |
+| Mối quan hệ | Loại | Mô tả |
 |---|---|---|
-| Camera → Events | One-to-Many | Each camera generates many events |
-| Camera → Alerts | One-to-Many | Each camera can trigger many alerts |
-| Event → Alert | One-to-One | An anomaly event may escalate to one alert |
-| Alert → Replay Clip | One-to-One | Each alert may have one evidence clip |
-| Person → Face Embeddings | One-to-Many | Each person has multiple face embeddings |
-| Event ↔ Person | Many-to-Many | Via event_persons junction table |
+| Camera → Sự kiện | Một-nhiều | Mỗi camera tạo ra nhiều sự kiện |
+| Camera → Cảnh báo | Một-nhiều | Mỗi camera có thể kích hoạt nhiều cảnh báo |
+| Event → Alert | Một-Một | Một event bất thường có thể tăng lên một alert |
+| Alert → Phát Lại Clip | Một-Một | Mỗi alert có thể có một clip bằng chứng |
+| Người → Nhúng khuôn mặt | Một-nhiều | Mỗi người có nhiều khuôn mặt nhúng |
+| Event ↔ Người | Nhiều-nhiều | Qua bảng nối event_persons |
 
 ---
 
-## 4. Query Patterns
+## 4. Mẫu truy vấn
 
-### 4.1 Get Active Alerts with Camera Info
-
+### 4.1 Nhận cảnh báo chủ động với thông tin Camera
 ```sql
 SELECT a.*, c.name AS camera_name, c.location
 FROM alerts a
@@ -338,9 +320,7 @@ ORDER BY
     END,
     a.created_at DESC;
 ```
-
-### 4.2 Get Event History with Pagination
-
+### 4.2 Nhận lịch sử Event bằng tính năng phân trang
 ```sql
 SELECT e.*, c.name AS camera_name
 FROM events e
@@ -351,9 +331,7 @@ WHERE e.event_type = 'anomaly'
 ORDER BY e.timestamp DESC
 LIMIT 20 OFFSET 0;
 ```
-
-### 4.3 Get Person Detection History
-
+### 4.3 Lấy lịch sử phát hiện người
 ```sql
 SELECT e.timestamp, e.camera_id, c.name AS camera_name,
        ep.action_label, ep.similarity
@@ -364,9 +342,7 @@ WHERE ep.person_id = 5
 ORDER BY e.timestamp DESC
 LIMIT 50;
 ```
-
-### 4.4 Dashboard Statistics
-
+### 4.4 Thống kê Dashboard
 ```sql
 -- Today's alert counts by severity
 SELECT severity, COUNT(*) as count
@@ -380,13 +356,11 @@ FROM cameras
 WHERE is_active = true
 GROUP BY status;
 ```
-
 ---
 
-## 5. Data Retention Strategy
+## 5. Chiến lược lưu giữ dữ liệu
 
-### Automatic Cleanup
-
+### Tự động dọn dẹp
 ```sql
 -- Delete old detection events (daily cron job)
 DELETE FROM events
@@ -404,11 +378,9 @@ SET status = 'auto_resolved', resolved_at = NOW()
 WHERE status = 'active'
   AND created_at < NOW() - INTERVAL '5 minutes';
 ```
+### Triển khai
 
-### Implementation
-
-Use a background task or PostgreSQL `pg_cron` extension:
-
+Sử dụng tác vụ nền hoặc tiện ích mở rộng PostgreSQL `pg_cron`:
 ```python
 # backend/app/services/cleanup_service.py
 async def cleanup_old_data():
@@ -428,17 +400,15 @@ async def cleanup_old_data():
             text("DELETE FROM replay_clips WHERE created_at < NOW() - INTERVAL '7 days'")
         )
 ```
-
 ---
 
-## 6. Partitioning Recommendations
+## 6. Khuyến nghị phân vùng
 
-For the thesis scope, partitioning is **NOT required**. The expected data volume is manageable with standard indexes.
+Đối với phạm vi luận án, việc phân vùng là **KHÔNG bắt buộc**. Khối lượng dữ liệu dự kiến ​​​​có thể quản lý được bằng các chỉ mục tiêu chuẩn.
 
-However, if the system scaled to production with many cameras running 24/7:
+Tuy nhiên, nếu hệ thống được mở rộng sang sản xuất với nhiều camera hoạt động 24/7:
 
-### Table Partitioning for Events
-
+### Phân vùng bảng cho sự kiện
 ```sql
 -- Partition events by month
 CREATE TABLE events (
@@ -454,48 +424,42 @@ CREATE TABLE events_2026_05 PARTITION OF events
 CREATE TABLE events_2026_06 PARTITION OF events
     FOR VALUES FROM ('2026-06-01') TO ('2026-07-01');
 ```
+### Khối lượng dữ liệu ước tính (Bản demo luận án)
 
-### Estimated Data Volume (Thesis Demo)
-
-| Table | Estimated Rows/Day | Rows/Month |
+| Bảng | Hàng ước tính/Ngày | Hàng/Tháng |
 |---|---|---|
-| events (detection) | ~50,000 (cleaned daily) | N/A |
-| events (anomaly) | ~100 | ~3,000 |
-| alerts | ~20 | ~600 |
-| replay_clips | ~20 | ~600 |
-| persons | ~50 total | ~50 total |
-| face_embeddings | ~150 total | ~150 total |
+| sự kiện (phát hiện) | ~50.000 (dọn dẹp hàng ngày) | Không áp dụng |
+| sự kiện (bất thường) | ~100 | ~3.000 |
+| cảnh báo | ~20 | ~600 |
+| phát lại_clips | ~20 | ~600 |
+| người | Tổng cộng ~50 | Tổng cộng ~50 |
+| face_embeddings | Tổng cộng ~150 | Tổng cộng ~150 |
 
-This volume is trivially handled by PostgreSQL without partitioning.
+Khối lượng này được PostgreSQL xử lý một cách tầm thường mà không cần phân vùng.
 
 ---
 
-## 7. Migration Strategy (Alembic)
+## 7. Chiến lược Migration (Alembic)
 
-### Setup
-
+### Thiết lập
 ```bash
 cd backend
 alembic init alembic
 ```
-
-### First Migration
-
+### Migration đầu tiên
 ```bash
 alembic revision --autogenerate -m "initial tables"
 alembic upgrade head
 ```
+### Quy trình làm việc của Migration
 
-### Migration Workflow
+1. Sửa đổi mô hình SQLAlchemy
+2. Tạo migration: `alembic revision --autogenerate -m "description"`
+3. Xem lại tệp migration đã tạo
+4. Đăng ký: `alembic upgrade head`
+5. Khôi phục nếu cần: `alembic downgrade -1`
 
-1. Modify SQLAlchemy models
-2. Generate migration: `alembic revision --autogenerate -m "description"`
-3. Review generated migration file
-4. Apply: `alembic upgrade head`
-5. Rollback if needed: `alembic downgrade -1`
-
-### Seed Data Script
-
+### Tập lệnh Seed Data
 ```python
 # scripts/seed_db.py
 """Seed initial data for development/demo."""

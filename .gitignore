@@ -58,8 +58,14 @@ Thumbs.db
 *.weights
 *.pkl
 *.h5
+ai/models/*
+!ai/models/.gitkeep
 datasets/raw/
 datasets/processed/
+datasets/faces/*
+datasets/actions/*
+!datasets/faces/.gitkeep
+!datasets/actions/.gitkeep
 
 # Database
 *.db
@@ -71,11 +77,15 @@ logs/
 *.log
 
 # Docker
-.dockerignore
+docker/*.env
 
 # Video recordings & clips
 recordings/
 clips/
+storage/clips/*
+storage/snapshots/*
+!storage/clips/.gitkeep
+!storage/snapshots/.gitkeep
 *.mp4
 *.avi
 *.mkv

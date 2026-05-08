@@ -1,0 +1,2 @@
+# Phase 1 Day 1 dependency placeholder.
+# OpenCV/YOLO/InsightFace dependencies are pinned when AI modules start.

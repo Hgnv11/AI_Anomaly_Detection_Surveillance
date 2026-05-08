@@ -1,11 +1,10 @@
-# DEVELOPMENT WORKFLOW
+# QUY TRÌNH PHÁT TRIỂN
 
-## 1. Git Workflow
+## 1. Quy trình làm việc Git
 
-### Branching Strategy: GitHub Flow (Simplified)
+### Chiến lược phân nhánh: GitHub Flow (Đơn giản hóa)
 
-For a thesis project with 1-2 developers, we use a simplified GitHub Flow:
-
+Đối với một dự án luận án có 1-2 nhà phát triển, chúng tôi sử dụng GitHub Flow đơn giản hóa:
 ```mermaid
 gitgraph
     commit id: "Initial setup"
@@ -25,8 +24,7 @@ gitgraph
     checkout main
     merge feature/dashboard-layout id: "Merge dashboard"
 ```
-
-### Branch Naming
+### Đặt tên chi nhánh
 
 ```
 feature/<stage>-<description>    # New feature
@@ -34,8 +32,8 @@ fix/<description>                # Bug fix
 refactor/<description>           # Code refactoring
 docs/<description>               # Documentation
 ```
+**Ví dụ:**
 
-**Examples:**
 ```
 feature/stage1-camera-capture
 feature/stage2-fastapi-setup
@@ -44,13 +42,11 @@ fix/websocket-reconnect
 refactor/pipeline-orchestrator
 docs/api-specification
 ```
-
 ---
 
-## 2. Feature Development Flow
+## 2. Luồng phát triển tính năng
 
-### Step-by-step Process
-
+### Quy trình từng bước
 ```mermaid
 graph TD
     A[1. Create branch from main] --> B[2. Implement feature]
@@ -66,22 +62,20 @@ graph TD
     J --> K[10. Merge to main]
     K --> L[11. Delete branch]
 ```
+### Các bước chi tiết
 
-### Detailed Steps
-
-#### 1. Create Branch
+#### 1. Tạo chi nhánh
 ```bash
 git checkout main
 git pull origin main
 git checkout -b feature/stage5-yolo-detection
 ```
+#### 2. Tính năng triển khai
+- Thực hiện theo các nhiệm vụ sân khấu từ `docs/stage_X.txt`
+- Tuân theo tiêu chuẩn mã hóa từ `docs/08_CODING_STANDARDS.md`
+- Cam kết thường xuyên với những thông điệp ý nghĩa
 
-#### 2. Implement Feature
-- Follow the stage tasks from `docs/stage_X.txt`
-- Follow coding standards from `docs/08_CODING_STANDARDS.md`
-- Commit frequently with meaningful messages
-
-#### 3. Commit Convention
+#### 3. Quy ước cam kết
 ```bash
 # Atomic commits — each commit is one logical change
 git add ai/detector/yolo_detector.py
@@ -94,8 +88,7 @@ git commit -m "feat(ai): add bounding box drawing utility"
 git add .
 git commit -m "added stuff"
 ```
-
-#### 4. Push and Merge
+#### 4. Đẩy và Hợp nhất
 ```bash
 git push origin feature/stage5-yolo-detection
 
@@ -105,50 +98,48 @@ git merge feature/stage5-yolo-detection
 git push origin main
 git branch -d feature/stage5-yolo-detection
 ```
+---
+
+## 3. Danh sách kiểm tra yêu cầu kéo
+
+Khi tạo PR (kể cả để tự đánh giá), hãy xác minh:
+
+### Chất lượng mã
+- [ ] Mã tuân theo quy ước đặt tên
+- [ ] Gõ gợi ý trên tất cả các hàm Python
+- [] Không có mã nhận xét
+- [ ] Không có câu lệnh `print()` (sử dụng `logger`)
+- [] Không có giá trị được mã hóa cứng (sử dụng cấu hình/hằng số)
+- [ ] Xử lý lỗi đối với các hoạt động bên ngoài (DB, mạng, tệp I/O)
+
+### Chức năng
+- [ ] Tính năng hoạt động như được chỉ định trong tài liệu nhiệm vụ
+- [ ] Các trường hợp biên được xử lý (dữ liệu trống, thiếu camera, v.v.)
+- [ ] Không có hồi quy trong các tính năng hiện có
+- [ ] Tin nhắn WebSocket theo event schema
+
+### Kiến trúc
+- [ ] Router → Service → Model duy trì sự phân tách
+- [ ] Các mô-đun AI có hợp đồng đầu vào/đầu ra được xác định
+- [ ] Không nhập khẩu tuần hoàn
+- [] Cấu hình thông qua biến môi trường
+
+### Tài liệu
+- [ ] Tài liệu về chức năng công cộng
+- [] README được cập nhật nếu cần các bước thiết lập mới
+- [] Tài liệu API được cập nhật nếu điểm cuối thay đổi
+
+### Hiệu suất
+- [ ] Không chặn I/O trong trình xử lý không đồng bộ
+- [ ] Suy luận AI không chặn vòng lặp API event
+- [ ] Danh sách lớn sử dụng phân trang
+- [ ] Đăng ký WebSocket đã được dọn sạch khi ngắt kết nối
 
 ---
 
-## 3. Pull Request Checklist
+## 4. Thiết lập môi trường phát triển
 
-When creating a PR (even for self-review), verify:
-
-### Code Quality
-- [ ] Code follows naming conventions
-- [ ] Type hints on all Python functions
-- [ ] No commented-out code
-- [ ] No `print()` statements (use `logger`)
-- [ ] No hardcoded values (use config/constants)
-- [ ] Error handling for external operations (DB, network, file I/O)
-
-### Functionality
-- [ ] Feature works as specified in task document
-- [ ] Edge cases handled (empty data, missing camera, etc.)
-- [ ] No regressions in existing features
-- [ ] WebSocket messages follow event schema
-
-### Architecture
-- [ ] Router → Service → Model separation maintained
-- [ ] AI modules have defined input/output contracts
-- [ ] No circular imports
-- [ ] Configuration via environment variables
-
-### Documentation
-- [ ] Docstrings on public functions
-- [ ] README updated if new setup steps required
-- [ ] API docs updated if endpoints changed
-
-### Performance
-- [ ] No blocking I/O in async handlers
-- [ ] AI inference doesn't block API event loop
-- [ ] Large lists use pagination
-- [ ] WebSocket subscriptions cleaned up on disconnect
-
----
-
-## 4. Development Environment Setup
-
-### Prerequisites
-
+### Điều kiện tiên quyết
 ```bash
 # Python 3.11+
 python --version
@@ -163,9 +154,7 @@ docker compose version
 # Git
 git --version
 ```
-
-### Initial Setup
-
+### Thiết lập ban đầu
 ```bash
 # Clone repository
 git clone <repo-url>
@@ -192,9 +181,7 @@ alembic upgrade head
 # Seed data
 python ../scripts/seed_db.py
 ```
-
-### Running Locally
-
+### Chạy cục bộ
 ```bash
 # Terminal 1: Backend
 cd backend
@@ -214,9 +201,7 @@ make backend    # Backend only
 make frontend   # Frontend only
 make ai         # AI worker only
 ```
-
 ### Makefile
-
 ```makefile
 .PHONY: dev backend frontend ai infra migrate seed clean
 
@@ -244,10 +229,9 @@ clean:
 	docker compose down -v
 	find . -type d -name __pycache__ -exec rm -rf {} +
 ```
-
 ---
 
-## 5. Daily Development Workflow
+## 5. Quy trình phát triển hàng ngày
 
 ```
 Morning:
@@ -266,37 +250,35 @@ End of day:
 9. Update stage document with progress
 10. Note blockers or decisions needed
 ```
-
 ---
 
-## 6. Version Control Rules
+## 6. Quy tắc kiểm soát phiên bản
 
-### Do Commit
-- Source code changes
-- Configuration files (`.env.example`, not `.env`)
-- Documentation updates
-- Test files
-- Migration files
+### Hãy cam kết
+- Thay đổi mã nguồn
+- Tệp cấu hình (`.env.example`, không phải `.env`)
+- Cập nhật tài liệu
+- Tập tin thử nghiệm
+- Tệp Migration
 
-### Do NOT Commit
-- `.env` files (secrets)
+### KHÔNG cam kết
+- Tệp `.env` (bí mật)
 - `node_modules/`
-- `venv/` or `__pycache__/`
-- AI model weights (`ai/models/*.pt`)
-- `storage/clips/` and `storage/snapshots/`
-- `datasets/` contents
-- IDE-specific files (`.idea/`, `.vscode/`)
-- OS files (`.DS_Store`, `Thumbs.db`)
+- `venv/` hoặc `__pycache__/`
+- Trọng lượng AI model (`ai/models/*.pt`)
+- `storage/clips/` và `storage/snapshots/`
+- Nội dung `datasets/`
+- Các tệp dành riêng cho IDE (`.idea/`, `.vscode/`)
+- Tệp hệ điều hành (`.DS_Store`, `Thumbs.db`)
 
-### Large File Strategy
+### Chiến lược tệp lớn
 
-AI model weights are large (50-200MB). Do NOT commit them to git.
+AI model có trọng lượng lớn (50-200MB). KHÔNG cam kết chúng với git.
 
-Options:
-1. **Download on setup**: Script downloads from Ultralytics/InsightFace
-2. **Git LFS**: If model is custom-trained
-3. **Shared drive**: Document download URL in README
-
+Tùy chọn:
+1. **Tải xuống khi thiết lập**: Tải xuống tập lệnh từ Ultralytics/InsightFace
+2. **Git LFS**: Nếu model được đào tạo tùy chỉnh
+3. **Ổ đĩa chung**: URL tải xuống tài liệu trong README
 ```python
 # scripts/download_models.py
 """Download pre-trained model weights."""

@@ -1,11 +1,10 @@
-# DEPLOYMENT GUIDE
+# HƯỚNG DẪN DEPLOYMENT
 
-## 1. Docker Strategy
+## 1. Chiến lược Docker
 
-### Architecture
+### Kiến trúc
 
-The entire system runs as a set of Docker containers orchestrated by Docker Compose.
-
+Toàn bộ hệ thống chạy dưới dạng một tập hợp các thùng chứa Docker được điều phối bởi Docker Compose.
 ```mermaid
 graph TB
     subgraph "Docker Compose Stack"
@@ -32,9 +31,7 @@ graph TB
     AI --> RD
     AI --> PG
 ```
-
 ### docker-compose.yml
-
 ```yaml
 version: "3.8"
 
@@ -142,13 +139,11 @@ services:
 volumes:
   postgres_data:
 ```
-
 ---
 
-## 2. Dockerfiles
+## 2. Tệp Docker
 
 ### frontend.Dockerfile
-
 ```dockerfile
 FROM node:18-alpine AS build
 
@@ -166,9 +161,7 @@ COPY --from=build /app/dist /usr/share/nginx/html
 COPY docker/nginx/frontend.conf /etc/nginx/conf.d/default.conf
 EXPOSE 80
 ```
-
 ### backend.Dockerfile
-
 ```dockerfile
 FROM python:3.11-slim
 
@@ -189,9 +182,7 @@ EXPOSE 8000
 
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 ```
-
 ### ai.Dockerfile
-
 ```dockerfile
 FROM python:3.11-slim
 
@@ -211,13 +202,11 @@ COPY ai/ .
 
 CMD ["python", "main.py"]
 ```
-
 ---
 
-## 3. Nginx Configuration
+## 3. Cấu hình Nginx
 
 ### nginx.conf
-
 ```nginx
 events {
     worker_connections 1024;
@@ -292,13 +281,11 @@ http {
     }
 }
 ```
-
 ---
 
-## 4. Environment Variables
+## 4. Biến môi trường
 
 ### .env.example
-
 ```bash
 # ═══════════════════════════════════
 # Database
@@ -339,36 +326,34 @@ STORAGE_MAX_GB=10
 CLIP_RETENTION_DAYS=7
 SNAPSHOT_RETENTION_DAYS=30
 ```
+### Ghi đè dành riêng cho môi trường
 
-### Environment-Specific Overrides
-
-| Variable | Development | Production |
+| Biến | Phát triển | Sản xuất |
 |---|---|---|
 | `LOG_LEVEL` | `DEBUG` | `INFO` |
 | `DATABASE_URL` | `localhost:5432` | `postgres:5432` |
 | `REDIS_URL` | `localhost:6379` | `redis:6379` |
 | `CORS_ORIGINS` | `http://localhost:5173` | `https://yourdomain.com` |
-| `AI_DEVICE` | `cuda:0` or `cpu` | `cuda:0` |
-| `SECRET_KEY` | `dev-secret` | Random 64-char string |
+| `AI_DEVICE` | `cuda:0` hoặc `cpu` | `cuda:0` |
+| `SECRET_KEY` | `dev-secret` | Chuỗi 64 ký tự ngẫu nhiên |
 
 ---
 
-## 5. Production Deployment
+## 5. Sản xuất Deployment
 
-### 5.1 Single VPS Deployment
+### 5.1 Đơn VPS Deployment
 
-**Recommended VPS Specs (Thesis Demo):**
+**Thông số VPS được đề xuất (Bản demo luận văn):**
 
-| Resource | Minimum | Recommended |
+| Tài nguyên | Tối thiểu | Được đề xuất |
 |---|---|---|
-| CPU | 4 cores | 8 cores |
-| RAM | 8 GB | 16 GB |
+| CPU | 4 lõi | 8 lõi |
+| RAM | 8GB | 16 GB |
 | GPU | NVIDIA GTX 1060 | NVIDIA RTX 3060+ |
-| Storage | 50 GB SSD | 100 GB SSD |
-| OS | Ubuntu 22.04 LTS | Ubuntu 22.04 LTS |
+| Lưu trữ | SSD 50 GB | SSD 100 GB |
+| Hệ điều hành | Ubuntu 22.04 LTS | Ubuntu 22.04 LTS |
 
-### 5.2 Deployment Steps
-
+### 5.2 Các bước Deployment
 ```bash
 # 1. SSH into server
 ssh user@your-server-ip
@@ -411,9 +396,7 @@ docker compose exec backend python /app/scripts/seed_db.py
 docker compose ps
 curl http://localhost/api/health
 ```
-
-### 5.3 Useful Commands
-
+### 5.3 Lệnh hữu ích
 ```bash
 # View logs
 docker compose logs -f backend
@@ -432,13 +415,11 @@ docker compose exec postgres psql -U surveillance -d surveillance
 # Redis shell
 docker compose exec redis redis-cli
 ```
-
 ---
 
-## 6. HTTPS Setup (OPTIONAL)
+## 6. Thiết lập HTTPS (TÙY CHỌN)
 
-For production deployment with a domain name:
-
+Để sản xuất deployment với tên miền:
 ```bash
 # Install certbot
 sudo apt install certbot python3-certbot-nginx
@@ -449,23 +430,20 @@ sudo certbot --nginx -d yourdomain.com
 # Auto-renewal
 sudo certbot renew --dry-run
 ```
-
-Update nginx.conf to redirect HTTP → HTTPS and use SSL certificates.
+Cập nhật nginx.conf để chuyển hướng HTTP → HTTPS và sử dụng chứng chỉ SSL.
 
 ---
 
-## 7. Health Monitoring
+## 7. Theo dõi sức khỏe
 
 ### Health Check Endpoint
 
 ```
 GET /api/health → 200 OK
 ```
+### Kiểm tra sức khỏe Docker
 
-### Docker Health Checks
-
-Already configured in docker-compose.yml for postgres and redis. Add for backend:
-
+Đã được định cấu hình trong docker-compose.yml cho postgres và redis. Thêm cho backend:
 ```yaml
 backend:
   healthcheck:
@@ -475,11 +453,9 @@ backend:
     retries: 3
     start_period: 40s
 ```
-
-### Simple Monitoring Script
-
+### Tập lệnh giám sát đơn giản
 ```bash
-#!/bin/bash
+# !/bin/bash
 # scripts/health_check.sh
 
 HEALTH_URL="http://localhost/api/health"
@@ -490,32 +466,29 @@ if [ $RESPONSE -ne 200 ]; then
     docker compose restart backend ai-worker
 fi
 ```
-
-Add to crontab: `*/5 * * * * /opt/surveillance/scripts/health_check.sh`
+Thêm vào crontab: `*/5 * * * * /opt/surveillance/scripts/health_check.sh`
 
 ---
 
-## 8. Scaling Recommendations
+## 8. Đề xuất mở rộng quy mô
 
-### For Thesis (Current)
+### Cho Luận văn (Hiện tại)
 
-Single instance of everything. No scaling needed.
+Ví dụ duy nhất của tất cả mọi thứ. Không cần mở rộng quy mô.
 
-### If Scaling Were Required
+### Nếu cần phải chia tỷ lệ
 
-| Component | Strategy |
+| Thành phần | Chiến lược |
 |---|---|
-| AI Workers | One container per camera. Scale horizontally. |
-| Backend | Multiple replicas behind Nginx load balancer |
-| PostgreSQL | Read replicas for analytics queries |
-| Redis | Redis Cluster or Sentinel for HA |
-| Storage | Network-attached storage (NAS) or S3-compatible |
+| Công nhân AI | Một thùng chứa cho mỗi camera. Quy mô theo chiều ngang. |
+| Backend | Nhiều bản sao đằng sau bộ cân bằng tải Nginx |
+| PostgreSQL | Đọc bản sao cho các truy vấn phân tích |
+| Redis | Redis Cụm hoặc Sentinel cho HA |
+| Lưu trữ | Bộ lưu trữ gắn mạng (NAS) hoặc tương thích S3 |
 
-### Scaling docker-compose.yml
-
+### Chia tỷ lệ docker-compose.yml
 ```yaml
 # Scale AI workers (one per camera)
 docker compose up -d --scale ai-worker=4
 ```
-
-This would require a camera-assignment mechanism (e.g., each worker reads from Redis which camera to process).
+Điều này sẽ yêu cầu cơ chế gán camera (ví dụ: mỗi worker đọc từ Redis mà camera để xử lý).

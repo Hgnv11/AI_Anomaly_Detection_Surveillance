@@ -1,18 +1,18 @@
-# API SPECIFICATION
+# THÔNG SỐ KỸ THUẬT API
 
-## 1. Overview
+## 1. Tổng quan
 
-| Property | Value |
+| Bất động sản | Giá trị |
 |---|---|
-| Base URL | `http://localhost:8000/api` |
-| Protocol | REST (JSON) + WebSocket |
-| Authentication | JWT Bearer Token (OPTIONAL for thesis) |
-| Content-Type | `application/json` |
-| Date Format | ISO 8601 (`2026-05-07T14:30:52.123Z`) |
+| URL cơ sở | `http://localhost:8000/api` |
+| Giao thức | Phần còn lại (JSON) + WebSocket |
+| Xác thực | Mã thông báo mang JWT (TÙY CHỌN cho luận án) |
+| Loại nội dung | `application/json` |
+| Định dạng ngày | ISO 8601 (`2026-05-07T14:30:52.123Z`) |
 
-### Standard Response Envelope
+### Phong bì phản hồi tiêu chuẩn
 
-**Success:**
+**Thành công:**
 ```json
 {
   "status": "success",
@@ -20,8 +20,7 @@
   "message": null
 }
 ```
-
-**Error:**
+**Lỗi:**
 ```json
 {
   "status": "error",
@@ -30,8 +29,7 @@
   "detail": "No camera with id=99 exists"
 }
 ```
-
-**Paginated:**
+**Đã phân trang:**
 ```json
 {
   "status": "success",
@@ -46,38 +44,36 @@
   }
 }
 ```
+### Mã trạng thái tiêu chuẩn
 
-### Standard Status Codes
-
-| Code | Usage |
+| Mã | Cách sử dụng |
 |---|---|
-| 200 | Successful GET, PUT, PATCH |
-| 201 | Successful POST (resource created) |
-| 204 | Successful DELETE (no content) |
-| 400 | Bad request / validation error |
-| 404 | Resource not found |
-| 409 | Conflict (duplicate resource) |
-| 422 | Unprocessable entity (Pydantic validation) |
-| 500 | Internal server error |
+| 200 | NHẬN, PUT, PATCH thành công |
+| 201 | POST thành công (đã tạo tài nguyên) |
+| 204 | XÓA thành công (không có nội dung) |
+| 400 | Lỗi yêu cầu/xác thực không hợp lệ |
+| 404 | Không tìm thấy tài nguyên |
+| 409 | Xung đột (tài nguyên trùng lặp) |
+| 422 | Thực thể không thể xử lý (xác thực Pydantic) |
+| 500 | Lỗi máy chủ nội bộ |
 
 ---
 
-## 2. Camera APIs
+## 2. API Camera
 
-### 2.1 List Cameras
+### 2.1 Danh sách Camera
 
 ```
 GET /api/cameras
 ```
+**Tham số truy vấn:**
 
-**Query Parameters:**
-
-| Param | Type | Default | Description |
+| Thông số | Loại | Mặc định | Mô tả |
 |---|---|---|---|
-| `status` | string | — | Filter by status (online/offline) |
-| `is_active` | boolean | — | Filter active cameras |
+| `status` | chuỗi | — | Lọc theo trạng thái (trực tuyến/ngoại tuyến) |
+| `is_active` | boolean | — | Lọc camera hoạt động |
 
-**Response 200:**
+**Phản hồi 200:**
 ```json
 {
   "status": "success",
@@ -101,23 +97,20 @@ GET /api/cameras
   ]
 }
 ```
-
-### 2.2 Get Camera
+### 2.2 Nhận Camera
 
 ```
 GET /api/cameras/{id}
 ```
+**Phản hồi 200:** Đối tượng camera đơn lẻ.  
+**Phản hồi 404:** Không tìm thấy Camera.
 
-**Response 200:** Single camera object.  
-**Response 404:** Camera not found.
-
-### 2.3 Create Camera
+### 2.3 Tạo Camera
 
 ```
 POST /api/cameras
 ```
-
-**Request Body:**
+**Nội dung yêu cầu:**
 ```json
 {
   "name": "Camera 3 - Parking",
@@ -131,67 +124,61 @@ POST /api/cameras
   }
 }
 ```
+**Phản hồi 201:** Đã tạo đối tượng camera.
 
-**Response 201:** Created camera object.
-
-### 2.4 Update Camera
+### Cập nhật 2.4 Camera
 
 ```
 PUT /api/cameras/{id}
 ```
+**Nội dung yêu cầu:** Tương tự như tạo (hỗ trợ cập nhật một phần).  
+**Phản hồi 200:** Đã cập nhật đối tượng camera.
 
-**Request Body:** Same as create (partial updates supported).  
-**Response 200:** Updated camera object.
-
-### 2.5 Delete Camera
+### 2.5 Xóa Camera
 
 ```
 DELETE /api/cameras/{id}
 ```
+**Phản hồi 204:** Không có nội dung.
 
-**Response 204:** No content.
-
-### 2.6 Camera Actions
+### 2.6 Hành động Camera
 
 ```
 POST /api/cameras/{id}/start
 POST /api/cameras/{id}/stop
 POST /api/cameras/{id}/restart
 ```
-
-**Response 200:**
+**Phản hồi 200:**
 ```json
 {
   "status": "success",
   "data": { "camera_id": 1, "action": "started" }
 }
 ```
-
 ---
 
-## 3. Event APIs
+## 3. API Event
 
-### 3.1 List Events
+### 3.1 Danh sách sự kiện
 
 ```
 GET /api/events
 ```
+**Tham số truy vấn:**
 
-**Query Parameters:**
-
-| Param | Type | Default | Description |
+| Thông số | Loại | Mặc định | Mô tả |
 |---|---|---|---|
-| `page` | int | 1 | Page number |
-| `per_page` | int | 20 | Items per page (max 100) |
-| `camera_id` | int | — | Filter by camera |
-| `event_type` | string | — | Filter by type |
-| `severity` | string | — | Filter by severity |
-| `start_date` | datetime | — | Events after this time |
-| `end_date` | datetime | — | Events before this time |
-| `min_score` | float | — | Minimum anomaly score |
-| `sort` | string | `-timestamp` | Sort field (prefix `-` for desc) |
+| `page` | int | 1 | Số trang |
+| `per_page` | int | 20 | Mục trên mỗi trang (tối đa 100) |
+| `camera_id` | int | — | Lọc theo camera |
+| `event_type` | chuỗi | — | Lọc theo loại |
+| `severity` | chuỗi | — | Lọc theo mức độ nghiêm trọng |
+| `start_date` | ngày giờ | — | Sự kiện sau thời gian này |
+| `end_date` | ngày giờ | — | Sự kiện trước thời điểm này |
+| `min_score` | phao | — | Điểm bất thường tối thiểu |
+| `sort` | chuỗi | `-timestamp` | Trường sắp xếp (tiền tố `-` cho desc) |
 
-**Response 200:**
+**Phản hồi 200:**
 ```json
 {
   "status": "success",
@@ -221,15 +208,12 @@ GET /api/events
   }
 }
 ```
-
-### 3.2 Get Event Detail
+### 3.2 Nhận chi tiết Event
 
 ```
 GET /api/events/{id}
 ```
-
-**Response 200:** Full event object with involved persons.
-
+**Phản hồi 200:** Đối tượng event đầy đủ có người liên quan.
 ```json
 {
   "status": "success",
@@ -261,21 +245,19 @@ GET /api/events/{id}
   }
 }
 ```
-
-### 3.3 Get Event Statistics
+### 3.3 Lấy số liệu thống kê Event
 
 ```
 GET /api/events/stats
 ```
+**Tham số truy vấn:**
 
-**Query Parameters:**
-
-| Param | Type | Default | Description |
+| Thông số | Loại | Mặc định | Mô tả |
 |---|---|---|---|
-| `period` | string | `today` | `today`, `week`, `month` |
-| `camera_id` | int | — | Filter by camera |
+| `period` | chuỗi | `today` | `today`, `week`, `month` |
+| `camera_id` | int | — | Lọc theo camera |
 
-**Response 200:**
+**Phản hồi 200:**
 ```json
 {
   "status": "success",
@@ -301,38 +283,35 @@ GET /api/events/stats
   }
 }
 ```
-
 ---
 
-## 4. Alert APIs
+## 4. API Alert
 
-### 4.1 List Alerts
+### 4.1 Cảnh báo danh sách
 
 ```
 GET /api/alerts
 ```
+**Tham số truy vấn:**
 
-**Query Parameters:**
-
-| Param | Type | Default | Description |
+| Thông số | Loại | Mặc định | Mô tả |
 |---|---|---|---|
-| `page` | int | 1 | Page number |
-| `per_page` | int | 20 | Items per page |
-| `status` | string | — | `active`, `acknowledged`, `resolved` |
-| `severity` | string | — | `low`, `medium`, `high`, `critical` |
-| `camera_id` | int | — | Filter by camera |
-| `start_date` | datetime | — | Alerts after this time |
-| `end_date` | datetime | — | Alerts before this time |
+| `page` | int | 1 | Số trang |
+| `per_page` | int | 20 | Các mục trên mỗi trang |
+| `status` | chuỗi | — | `active`, `acknowledged`, `resolved` |
+| `severity` | chuỗi | — | `low`, `medium`, `high`, `critical` |
+| `camera_id` | int | — | Lọc theo camera |
+| `start_date` | ngày giờ | — | Cảnh báo sau thời gian này |
+| `end_date` | ngày giờ | — | Cảnh báo trước thời điểm này |
 
-**Response 200:** Paginated alert list.
+**Phản hồi 200:** Danh sách alert được phân trang.
 
-### 4.2 Get Alert Detail
+### 4.2 Nhận chi tiết Alert
 
 ```
 GET /api/alerts/{id}
 ```
-
-**Response 200:**
+**Phản hồi 200:**
 ```json
 {
   "status": "success",
@@ -363,21 +342,18 @@ GET /api/alerts/{id}
   }
 }
 ```
-
-### 4.3 Acknowledge Alert
+### 4.3 Xác nhận Alert
 
 ```
 PATCH /api/alerts/{id}/acknowledge
 ```
-
-**Request Body:**
+**Nội dung yêu cầu:**
 ```json
 {
   "acknowledged_by": "admin"
 }
 ```
-
-**Response 200:**
+**Phản hồi 200:**
 ```json
 {
   "status": "success",
@@ -389,22 +365,19 @@ PATCH /api/alerts/{id}/acknowledge
   }
 }
 ```
-
-### 4.4 Resolve Alert
+### 4.4 Giải quyết Alert
 
 ```
 PATCH /api/alerts/{id}/resolve
 ```
+**Phản hồi 200:** Đã cập nhật alert với `status: "resolved"`.
 
-**Response 200:** Updated alert with `status: "resolved"`.
-
-### 4.5 Get Active Alert Count
+### 4.5 Nhận số lượng Alert đang hoạt động
 
 ```
 GET /api/alerts/count
 ```
-
-**Response 200:**
+**Phản hồi 200:**
 ```json
 {
   "status": "success",
@@ -421,35 +394,31 @@ GET /api/alerts/count
   }
 }
 ```
-
 ---
 
-## 5. Person APIs
+## 5. API cá nhân
 
-### 5.1 List Persons
+### 5.1 Danh sách người
 
 ```
 GET /api/persons
 ```
+**Tham số truy vấn:**
 
-**Query Parameters:**
-
-| Param | Type | Default | Description |
+| Thông số | Loại | Mặc định | Mô tả |
 |---|---|---|---|
-| `role` | string | — | Filter by role |
-| `status` | string | `active` | Filter by status |
-| `search` | string | — | Search by name |
+| `role` | chuỗi | — | Lọc theo vai trò |
+| `status` | chuỗi | `active` | Lọc theo trạng thái |
+| `search` | chuỗi | — | Tìm kiếm theo tên |
 
-**Response 200:** List of person objects.
+**Câu trả lời 200:** Danh sách đối tượng người.
 
-### 5.2 Get Person
+### 5.2 Nhận người
 
 ```
 GET /api/persons/{id}
 ```
-
-**Response 200:** Person with embedding count and last seen info.
-
+**Phản hồi 200:** Người có số lần nhúng và thông tin được nhìn thấy lần cuối.
 ```json
 {
   "status": "success",
@@ -469,23 +438,21 @@ GET /api/persons/{id}
   }
 }
 ```
-
-### 5.3 Create Person (with Face Enrollment)
+### 5.3 Tạo người (có đăng ký khuôn mặt)
 
 ```
 POST /api/persons
 Content-Type: multipart/form-data
 ```
+**Trường biểu mẫu:**
 
-**Form Fields:**
-
-| Field | Type | Required | Description |
+| Lĩnh vực | Loại | Bắt buộc | Mô tả |
 |---|---|---|---|
-| `name` | string | Yes | Person name |
-| `role` | string | No | `employee`, `security`, `visitor`, `blacklisted` |
-| `images` | file[] | Yes | 1-5 face images |
+| `name` | chuỗi | Có | Tên người |
+| `role` | chuỗi | Không | `employee`, `security`, `visitor`, `blacklisted` |
+| `images` | tập tin[] | Có | hình ảnh khuôn mặt 1-5 |
 
-**Response 201:**
+**Trả lời 201:**
 ```json
 {
   "status": "success",
@@ -498,84 +465,75 @@ Content-Type: multipart/form-data
   }
 }
 ```
-
-### 5.4 Update Person
+### 5.4 Cập nhật người
 
 ```
 PUT /api/persons/{id}
 ```
-
-### 5.5 Delete Person
+### 5.5 Xóa người
 
 ```
 DELETE /api/persons/{id}
 ```
+Xóa người và tất cả các nhúng khuôn mặt liên quan.
 
-Deletes person and all associated face embeddings.
-
-### 5.6 Add Face Images
+### 5.6 Thêm hình ảnh khuôn mặt
 
 ```
 POST /api/persons/{id}/faces
 Content-Type: multipart/form-data
 ```
-
-Add additional face images to an existing person.
+Thêm hình ảnh khuôn mặt bổ sung cho một người hiện có.
 
 ---
 
-## 6. Replay APIs
+## 6. API phát lại
 
-### 6.1 List Replay Clips
+### 6.1 Danh sách các Clip phát lại
 
 ```
 GET /api/replays
 ```
+**Tham số truy vấn:**
 
-**Query Parameters:**
-
-| Param | Type | Default | Description |
+| Thông số | Loại | Mặc định | Mô tả |
 |---|---|---|---|
-| `camera_id` | int | — | Filter by camera |
-| `alert_id` | uuid | — | Filter by alert |
-| `start_date` | datetime | — | Clips after this time |
-| `end_date` | datetime | — | Clips before this time |
+| `camera_id` | int | — | Lọc theo camera |
+| `alert_id` | uuid | — | Lọc theo alert |
+| `start_date` | ngày giờ | — | Clip sau thời gian này |
+| `end_date` | ngày giờ | — | Clip trước thời điểm này |
 
-### 6.2 Get Replay Clip
+### 6.2 Lấy Clip Phát Lại
 
 ```
 GET /api/replays/{id}
 ```
+**Phản hồi 200:** Clip siêu dữ liệu có URL tải xuống.
 
-**Response 200:** Clip metadata with download URL.
-
-### 6.3 Download Replay Clip
+### 6.3 Tải Clip Phát Lại
 
 ```
 GET /api/replays/{id}/download
 ```
+**Phản hồi:** Tệp video nhị phân (MP4) với `Content-Disposition: attachment`.
 
-**Response:** Binary video file (MP4) with `Content-Disposition: attachment`.
-
-### 6.4 Get Replay Clip Thumbnail
+### 6.4 Nhận hình thu nhỏ Clip phát lại
 
 ```
 GET /api/replays/{id}/thumbnail
 ```
-
-**Response:** JPEG image.
+**Phản hồi:** Hình ảnh JPEG.
 
 ---
 
-## 7. System APIs
+## 7. API hệ thống
 
 ### 7.1 Health Check
 
 ```
 GET /api/health
 ```
-
-**Response 200:**
+**Phản hồi 200:**
 ```json
 {
   "status": "healthy",
@@ -588,14 +546,12 @@ GET /api/health
   "uptime_seconds": 3600
 }
 ```
-
-### 7.2 System Stats
+### 7.2 Thống kê hệ thống
 
 ```
 GET /api/stats/dashboard
 ```
-
-**Response 200:**
+**Phản hồi 200:**
 ```json
 {
   "status": "success",
@@ -608,19 +564,16 @@ GET /api/stats/dashboard
   }
 }
 ```
-
 ---
 
-## 8. WebSocket Events
+## 8. Sự kiện WebSocket
 
-### 8.1 Connection
+### 8.1 Kết nối
 
 ```
 WS /ws/dashboard
 ```
-
-### 8.2 Client → Server Messages
-
+### 8.2 Máy khách → Tin nhắn máy chủ
 ```json
 {
   "action": "subscribe",
@@ -634,35 +587,33 @@ WS /ws/dashboard
   "channels": ["camera:1:frame"]
 }
 ```
+### 8.3 Máy chủ → Tin nhắn máy khách
 
-### 8.3 Server → Client Messages
+Xem [EVENT_SCHEMA.md](./04_EVENT_SCHEMA.md) Phần 4 để biết các Schema thông báo WebSocket chi tiết.
 
-See [EVENT_SCHEMA.md](./04_EVENT_SCHEMA.md) Section 4 for detailed WebSocket message schemas.
-
-| Event | Channel | Rate |
+| Event | Kênh | Tỷ lệ |
 |---|---|---|
 | `frame` | `camera:{id}:frame` | 15 FPS |
-| `alert` | `alerts` | Event-driven |
-| `stats` | `stats` | Every 2s |
-| `camera_status` | `camera:{id}:status` | On change |
+| `alert` | `alerts` | Điều khiển Event |
+| `stats` | `stats` | Cứ sau 2 giây |
+| `camera_status` | `camera:{id}:status` | Đang thay đổi |
 
 ---
 
-## 9. Pagination Convention
+## 9. Quy ước phân trang
 
-All list endpoints support cursor-based or offset-based pagination:
+Tất cả các điểm cuối của danh sách đều hỗ trợ phân trang dựa trên con trỏ hoặc dựa trên offset:
 
 ```
 GET /api/events?page=2&per_page=20
 ```
+**Tiêu đề phản hồi:**
 
-**Response headers:**
 ```
 X-Total-Count: 150
 X-Total-Pages: 8
 ```
-
-### Pagination Response Object
+### Đối tượng phản hồi phân trang
 ```json
 {
   "pagination": {
@@ -675,13 +626,12 @@ X-Total-Pages: 8
   }
 }
 ```
-
 ---
 
-## 10. Filtering Convention
+## 10. Quy ước lọc
 
-- **Equality:** `?status=active`
-- **Multiple values:** `?severity=high,critical`
-- **Range:** `?start_date=2026-05-01&end_date=2026-05-07`
-- **Search:** `?search=nguyen` (partial match on name fields)
-- **Sort:** `?sort=-created_at` (prefix `-` for descending)
+- **Bình đẳng:** `?status=active`
+- **Nhiều giá trị:** `?severity=high,critical`
+- **Phạm vi:** `?start_date=2026-05-01&end_date=2026-05-07`
+- **Tìm kiếm:** `?search=nguyen` (khớp một phần trên các trường tên)
+- **Sắp xếp:** `?sort=-created_at` (tiền tố `-` giảm dần)

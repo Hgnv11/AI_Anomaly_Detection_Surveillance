@@ -1,0 +1,2 @@
+# Phase 1 Day 1 dependency placeholder.
+# FastAPI, SQLAlchemy, and Alembic versions are pinned when backend skeleton starts.

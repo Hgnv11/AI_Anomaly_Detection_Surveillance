@@ -1,11 +1,10 @@
 # EVENT SCHEMA
 
-## 1. Unified Event Object
+## 1. Đối tượng Event hợp nhất
 
-Every detection, alert, and system occurrence is represented as an **Event**. This is the core data contract that flows through the entire system — from AI worker to database to WebSocket to frontend.
+Mọi phát hiện, alert và sự xuất hiện của hệ thống đều được biểu thị dưới dạng **Event**. Đây là hợp đồng dữ liệu cốt lõi chảy qua toàn bộ hệ thống - từ AI worker đến database đến WebSocket đến frontend.
 
-### Base Event Schema
-
+### Đế Event Schema
 ```json
 {
   "event_id": "evt_20260507_143052_cam01_001",
@@ -20,23 +19,20 @@ Every detection, alert, and system occurrence is represented as an **Event**. Th
   }
 }
 ```
-
-### Event ID Convention
+### Quy ước ID Event
 
 ```
 evt_{YYYYMMDD}_{HHmmss}_{camera}_{sequence}
 ```
-
-Example: `evt_20260507_143052_cam01_001`
+Ví dụ: `evt_20260507_143052_cam01_001`
 
 ---
 
-## 2. Event Types
+## 2. Các loại Event
 
-### 2.1 Detection Event
+### 2.1 Phát hiện Event
 
-Published every frame with detection results.
-
+Xuất bản mọi frame với kết quả phát hiện.
 ```json
 {
   "event_id": "evt_20260507_143052_cam01_001",
@@ -84,11 +80,9 @@ Published every frame with detection results.
   }
 }
 ```
+### 2.2 Bất thường Event
 
-### 2.2 Anomaly Event
-
-Generated when the anomaly engine scores above threshold.
-
+Được tạo khi anomaly engine đạt điểm trên ngưỡng.
 ```json
 {
   "event_id": "evt_20260507_143052_cam01_002",
@@ -109,11 +103,9 @@ Generated when the anomaly engine scores above threshold.
   }
 }
 ```
-
 ### 2.3 Face Recognition Event
 
-Generated when a face is identified or a new unknown face appears.
-
+Được tạo khi một khuôn mặt được xác định hoặc một khuôn mặt mới chưa biết xuất hiện.
 ```json
 {
   "event_id": "evt_20260507_143055_cam01_003",
@@ -131,11 +123,9 @@ Generated when a face is identified or a new unknown face appears.
   }
 }
 ```
+### 2.4 Hành động Event
 
-### 2.4 Action Event
-
-Generated when action classification changes for a track.
-
+Được tạo khi phân loại hành động thay đổi đối với track.
 ```json
 {
   "event_id": "evt_20260507_143100_cam01_004",
@@ -151,11 +141,9 @@ Generated when action classification changes for a track.
   }
 }
 ```
+### 2.5 Trạng thái Camera Event
 
-### 2.5 Camera Status Event
-
-Generated on camera state changes.
-
+Được tạo khi thay đổi trạng thái camera.
 ```json
 {
   "event_id": "evt_20260507_143200_cam01_005",
@@ -170,15 +158,13 @@ Generated on camera state changes.
   }
 }
 ```
-
 ---
 
 ## 3. Alert Schema
 
-Alerts are a subset of events that require operator attention. They have their own lifecycle.
+Cảnh báo là một tập hợp con các sự kiện đòi hỏi sự chú ý của người vận hành. Họ có vòng đời riêng của họ.
 
-### Alert Object
-
+### Đối tượng Alert
 ```json
 {
   "alert_id": "alt_20260507_143052_001",
@@ -210,18 +196,16 @@ Alerts are a subset of events that require operator attention. They have their o
   ]
 }
 ```
+### Mức độ nghiêm trọng của Alert
 
-### Alert Severity Levels
-
-| Level | Score Range | Color | Sound | Examples |
+| Cấp độ | Phạm vi điểm | Màu sắc | Âm thanh | Ví dụ |
 |---|---|---|---|---|
-| `low` | 10-29 | Blue | None | Loitering detected |
-| `medium` | 30-49 | Yellow | Soft chime | Unknown person detected |
-| `high` | 50-69 | Orange | Alert tone | Unknown at night, running |
-| `critical` | 70-100 | Red | Alarm | Fight, fall, weapon |
+| `low` | 29-10 | Màu xanh | Không có | Phát hiện lảng vảng |
+| `medium` | 30-49 | Vàng | Chuông nhẹ | Đã phát hiện người lạ |
+| `high` | 50-69 | Cam | Âm Alert | Không biết vào ban đêm, chạy |
+| `critical` | 70-100 | Đỏ | Báo động | Chiến đấu, ngã, vũ khí |
 
-### Alert Status Lifecycle
-
+### Vòng đời trạng thái Alert
 ```mermaid
 stateDiagram-v2
     [*] --> active : Alert created
@@ -233,13 +217,11 @@ stateDiagram-v2
     auto_resolved --> [*]
     resolved --> [*]
 ```
-
 ---
 
-## 4. WebSocket Message Schema
+## 4. Tin nhắn WebSocket Schema
 
-All WebSocket messages follow this envelope:
-
+Tất cả các tin nhắn WebSocket đều theo phong bì này:
 ```json
 {
   "type": "frame | alert | event | stats | camera_status",
@@ -248,9 +230,7 @@ All WebSocket messages follow this envelope:
   "payload": { }
 }
 ```
-
-### 4.1 Frame Message
-
+### 4.1 Tin nhắn khung
 ```json
 {
   "type": "frame",
@@ -265,9 +245,7 @@ All WebSocket messages follow this envelope:
   }
 }
 ```
-
-### 4.2 Alert Message
-
+### 4.2 Tin nhắn Alert
 ```json
 {
   "type": "alert",
@@ -283,9 +261,7 @@ All WebSocket messages follow this envelope:
   }
 }
 ```
-
-### 4.3 Stats Message
-
+### Thông báo thống kê 4.3
 ```json
 {
   "type": "stats",
@@ -313,9 +289,7 @@ All WebSocket messages follow this envelope:
   }
 }
 ```
-
-### 4.4 Camera Status Message
-
+### 4.4 Thông báo trạng thái Camera
 ```json
 {
   "type": "camera_status",
@@ -329,13 +303,11 @@ All WebSocket messages follow this envelope:
   }
 }
 ```
-
 ---
 
 ## 5. Replay Schema
 
-### Replay Clip Object
-
+### Phát lại đối tượng Clip
 ```json
 {
   "clip_id": "clip_20260507_143052_001",
@@ -355,11 +327,9 @@ All WebSocket messages follow this envelope:
   }
 }
 ```
-
 ---
 
-## 6. Event Lifecycle
-
+## 6. Vòng đời của Event
 ```mermaid
 graph TD
     A[AI Pipeline processes frame] --> B{Detection found?}
@@ -379,21 +349,20 @@ graph TD
     N -->|Ignore| P[Auto-resolve after timeout]
     O --> Q[Resolve]
 ```
+### Chính sách lưu giữ Event
 
-### Event Retention Policy
-
-| Event Type | Retention | Rationale |
+| Loại Event | Giữ chân | Cơ sở lý luận |
 |---|---|---|
-| Detection events | 24 hours | High volume, only for real-time display |
-| Anomaly events | 30 days | Important for analysis |
-| Alerts | 90 days | Legal/compliance evidence |
-| Replay clips | 7 days | Storage constraint |
-| Face snapshots | 30 days | Tied to anomaly events |
+| Sự kiện phát hiện | 24 giờ | Âm lượng lớn, chỉ để hiển thị thời gian thực |
+| Sự kiện bất thường | 30 ngày | Quan trọng để phân tích |
+| Cảnh báo | 90 ngày | Bằng chứng pháp lý/tuân thủ |
+| Phát lại clip | 7 ngày | Hạn chế lưu trữ |
+| Ảnh chụp nhanh khuôn mặt | 30 ngày | Gắn liền với các sự kiện bất thường |
 
-### Deduplication Rules
+### Quy tắc chống trùng lặp
 
-| Scenario | Rule |
+| Kịch bản | Quy tắc |
 |---|---|
-| Same track, same anomaly type, within 30s | Suppress duplicate alert |
-| Same unknown face, within 60s | Single "unknown detected" event |
-| Camera reconnect within 10s | Don't generate "offline" alert |
+| Cùng track, cùng loại dị thường, trong vòng 30 giây | Loại bỏ trùng lặp alert |
+| Cùng một khuôn mặt không xác định, trong vòng 60s | Đơn "không xác định được phát hiện" event |
+| Camera kết nối lại trong vòng 10 giây | Không tạo alert "ngoại tuyến" |

@@ -1,23 +1,22 @@
-# FRONTEND ARCHITECTURE
+# KIẾN TRÚC FRONTEND
 
-## 1. Technology Stack
+## 1. Ngăn xếp công nghệ
 
-| Technology | Version | Purpose |
+| Công nghệ | Phiên bản | Mục đích |
 |---|---|---|
-| React | 18+ | UI framework |
-| Vite | 5+ | Build tool and dev server |
-| Tailwind CSS | 3+ | Utility-first CSS framework |
-| Zustand | 4+ | Lightweight state management |
-| Socket.IO Client | 4+ | WebSocket communication |
-| React Router | 6+ | Client-side routing |
-| Recharts | 2+ | Charts and analytics |
-| Lucide React | — | Icon library |
-| Axios | 1+ | HTTP client |
+| React | 18+ | Khung giao diện người dùng |
+| Vite | 5+ | Xây dựng công cụ và máy chủ dev |
+| Tailwind CSS | 3+ | Khung CSS tiện ích đầu tiên |
+| Zustand | 4+ | Quản lý nhà nước nhẹ |
+| Khách hàng Socket.IO | 4+ | Giao tiếp WebSocket |
+| React Router | 6+ | Định tuyến phía máy khách |
+| Recharts | 2+ | Biểu đồ và phân tích |
+| Lucide React | — | Thư viện biểu tượng |
+| Axios | 1+ | Máy khách HTTP |
 
 ---
 
-## 2. Component Hierarchy
-
+## 2. Phân cấp thành phần
 ```mermaid
 graph TD
     App --> Router
@@ -64,14 +63,13 @@ graph TD
     ReplayPage --> ReplayTimeline
     ReplayPage --> ReplayMetadata
 ```
-
 ---
 
-## 3. Page Structure
+## 3. Cấu trúc trang
 
-### 3.1 Dashboard Page (Main)
+### 3.1 Trang Dashboard (Chính)
 
-The primary view. Shows live camera feeds, active alerts, and system statistics.
+Chế độ xem chính. Hiển thị nguồn cấp dữ liệu camera trực tiếp, cảnh báo hoạt động và thống kê hệ thống.
 
 ```
 ┌──────────────────────────────────────────────────────────┐
@@ -99,39 +97,38 @@ The primary view. Shows live camera feeds, active alerts, and system statistics.
 │        │  └─────────────────────────────────┘            │
 └────────┴─────────────────────────────────────────────────┘
 ```
+### 3.2 Trang Máy ảnh
 
-### 3.2 Cameras Page
+Quản lý nguồn camera. Thêm, chỉnh sửa, xóa, khởi động/dừng camera.
 
-Manage camera sources. Add, edit, delete, start/stop cameras.
+### 3.3 Trang cảnh báo
 
-### 3.3 Alerts Page
+Lịch sử alert đầy đủ với các hành động lọc, sắp xếp, xác nhận/giải quyết.
 
-Full alert history with filtering, sorting, acknowledge/resolve actions.
+### 3.4 Trang sự kiện
 
-### 3.4 Events Page
+Nhật ký event có thể tìm kiếm. Lọc theo loại, mức độ nghiêm trọng, camera, phạm vi ngày.
 
-Searchable event log. Filter by type, severity, camera, date range.
+### Trang 3,5 người
 
-### 3.5 Persons Page
+Quản lý tuyển sinh khuôn mặt. Thêm/xóa người đã biết, xem lịch sử phát hiện.
 
-Face enrollment management. Add/remove known persons, view detection history.
+### 3.6 Trang phát lại
 
-### 3.6 Replay Page
-
-Evidence viewer. Play back clips associated with alerts.
+Người xem bằng chứng Phát lại các clip liên quan đến cảnh báo.
 
 ---
 
-## 4. State Management (Zustand)
+## 4. Quản lý Nhà nước (Zustand)
 
-### Why Zustand over Redux?
+### Tại sao Zustand lại thay thế Redux?
 
-- Minimal boilerplate (no actions, reducers, dispatch)
-- Built-in support for subscriptions (no Provider needed)
-- Easy integration with async operations
-- Sufficient for thesis-scale application
+- Bản tóm tắt tối thiểu (không có hành động, bộ giảm tốc, gửi đi)
+- Hỗ trợ tích hợp cho đăng ký (không cần Nhà cung cấp)
+- Dễ dàng tích hợp với các hoạt động không đồng bộ
+- Đủ để áp dụng ở quy mô luận văn
 
-### Store Architecture
+### Kiến trúc cửa hàng
 
 ```
 stores/
@@ -143,9 +140,7 @@ stores/
 ├── useStatsStore.js       # Dashboard statistics
 └── useUIStore.js          # Sidebar state, modals, theme
 ```
-
-### Store Patterns
-
+### Mẫu cửa hàng
 ```javascript
 // stores/useAlertStore.js
 import { create } from 'zustand';
@@ -201,9 +196,7 @@ const useAlertStore = create((set, get) => ({
 
 export default useAlertStore;
 ```
-
-### Socket Store (WebSocket Integration)
-
+### Cửa hàng ổ cắm (Tích hợp WebSocket)
 ```javascript
 // stores/useSocketStore.js
 import { create } from 'zustand';
@@ -273,13 +266,11 @@ const useSocketStore = create((set, get) => ({
 
 export default useSocketStore;
 ```
-
 ---
 
-## 5. WebSocket Integration
+## 5. Tích hợp WebSocket
 
-### 5.1 Connection Lifecycle
-
+### 5.1 Vòng đời kết nối
 ```mermaid
 sequenceDiagram
     participant React
@@ -303,11 +294,9 @@ sequenceDiagram
     Note over React,Server: App unmounts
     React->>SocketStore: disconnect()
 ```
+### Chiến lược kết xuất frame 5.2
 
-### 5.2 Frame Rendering Strategy
-
-For camera live view, frames arrive as base64-encoded JPEGs over WebSocket:
-
+Đối với chế độ xem trực tiếp camera, các frame sẽ xuất hiện dưới dạng JPEG được mã hóa base64 trên WebSocket:
 ```javascript
 // components/camera/CameraPlayer.jsx
 import { useEffect, useRef } from 'react';
@@ -348,16 +337,14 @@ function CameraPlayer({ cameraId }) {
   );
 }
 ```
-
-**Why `<img>` over `<canvas>`?**
-- Simpler implementation for JPEG frames
-- Browser handles decoding efficiently
-- Canvas useful only if we need client-side overlays (which we don't — overlays are drawn server-side)
+**Tại sao `<img>` thay vì `<canvas>`?**
+- Triển khai đơn giản hơn cho khung JPEG
+- Trình duyệt xử lý giải mã hiệu quả
+- Canvas chỉ hữu ích nếu chúng tôi cần lớp phủ phía máy khách (mà chúng tôi không có - lớp phủ được vẽ phía máy chủ)
 
 ---
 
-## 6. API Service Layer
-
+## 6. Lớp API Service
 ```javascript
 // services/api.js
 import axios from 'axios';
@@ -416,11 +403,9 @@ export const personAPI = {
 
 export default api;
 ```
-
 ---
 
-## 7. Routing
-
+## 7. Định tuyến
 ```javascript
 // App.jsx
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
@@ -450,42 +435,41 @@ function App() {
   );
 }
 ```
+---
+
+## 8. Tối ưu hóa hiệu suất
+
+### 8.1 Kết xuất frame
+
+| Tối Ưu Hóa | Chiến lược |
+|---|---|
+| Khung ga | Chỉ hiển thị các camera có thể nhìn thấy (người quan sát giao lộ) |
+| Giảm chất lượng | Yêu cầu độ phân giải thấp hơn khi lưới hiển thị hơn 4 camera |
+| Tạm dừng vô hình | Dừng đăng ký khung khi không hiển thị thẻ camera |
+| Quản lý bộ nhớ | Sử dụng `URL.revokeObjectURL` cho URL blob |
+
+### 8.2 Hiển thị danh sách
+
+| Tối Ưu Hóa | Chiến lược |
+|---|---|
+| Ảo hóa | Sử dụng `react-window` cho danh sách event/alert dài |
+| Phân trang | Phân trang phía máy chủ, không bao giờ tải tất cả bản ghi |
+| Tìm kiếm bị trả lại | Gỡ bỏ đầu vào tìm kiếm sau 300 mili giây |
+| Ghi nhớ | `React.memo()` cho các thành phần mục danh sách thuần túy |
+
+### 8.3 Cập nhật trạng thái
+
+| Tối Ưu Hóa | Chiến lược |
+|---|---|
+| Đăng ký có chọn lọc | Bộ chọn Zustand để ngăn việc hiển thị lại không cần thiết |
+| Cập nhật hàng loạt | Nhóm WebSocket cập nhật trong `requestAnimationFrame` |
+| Trạng thái bất biến | Zustand xử lý việc này một cách tự nhiên |
 
 ---
 
-## 8. Performance Optimization
+## 9. Hệ thống thiết kế giao diện người dùng
 
-### 8.1 Frame Rendering
-
-| Optimization | Strategy |
-|---|---|
-| Throttle frames | Only render visible cameras (intersection observer) |
-| Reduce quality | Request lower resolution when grid shows 4+ cameras |
-| Pause invisible | Stop frame subscription when camera card not visible |
-| Memory management | Use `URL.revokeObjectURL` for blob URLs |
-
-### 8.2 List Rendering
-
-| Optimization | Strategy |
-|---|---|
-| Virtualization | Use `react-window` for long event/alert lists |
-| Pagination | Server-side pagination, never load all records |
-| Debounced search | Debounce search input by 300ms |
-| Memoization | `React.memo()` for pure list item components |
-
-### 8.3 State Updates
-
-| Optimization | Strategy |
-|---|---|
-| Selective subscription | Zustand selectors to prevent unnecessary re-renders |
-| Batch updates | Group WebSocket updates in `requestAnimationFrame` |
-| Immutable state | Zustand handles this natively |
-
----
-
-## 9. UI Design System
-
-### 9.1 Color Palette (Dark Theme)
+### Bảng màu 9.1 (Chủ đề tối)
 
 ```css
 :root {
@@ -502,12 +486,11 @@ function App() {
   --alert-critical: #ef4444;  /* Red */
 }
 ```
+### 9.2 Nguyên tắc thiết kế thành phần
 
-### 9.2 Component Design Principles
-
-1. **Consistent spacing**: Use Tailwind spacing scale (p-4, m-2, gap-4)
-2. **Rounded corners**: `rounded-lg` for cards, `rounded-full` for badges
-3. **Subtle borders**: `border border-slate-700` for card separation
-4. **Hover states**: All interactive elements have hover transitions
-5. **Loading skeletons**: Pulse animation for loading states
-6. **Toast notifications**: For alert popups and action feedback
+1. **Khoảng cách nhất quán**: Sử dụng thang giãn cách Tailwind (p-4, m-2, khoảng cách-4)
+2. **Các góc được bo tròn**: `rounded-lg` cho thẻ, `rounded-full` cho huy hiệu
+3. **Đường viền tinh tế**: `border border-slate-700` để tách thẻ
+4. **Trạng thái di chuột**: Tất cả các phần tử tương tác đều có chuyển tiếp di chuột
+5. **Bộ xương đang tải**: Hoạt ảnh xung cho trạng thái tải
+6. **Thông báo nâng cốc**: Dành cho cửa sổ bật lên alert và phản hồi hành động
